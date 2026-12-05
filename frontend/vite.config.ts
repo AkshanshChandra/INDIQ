@@ -13,6 +13,8 @@ export default defineConfig({
     proxy: { '/api': { target: process.env.VITE_API_PROXY ?? 'http://localhost:8000', changeOrigin: true } },
   },
   build: {
+    // MapLibre (~1 MB) is isolated in its own chunk and only loaded by the Explore page.
+    chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
         manualChunks(id) {

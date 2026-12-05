@@ -64,12 +64,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <Search size={17} className="text-ink-3" aria-hidden />
               <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
                 placeholder="Search states, districts, cities, datasets…" aria-label="Search" role="combobox" aria-expanded={flat.length > 0}
-                aria-controls="cmdk-list" aria-activedescendant={flat[active] ? `cmdk-${active}` : undefined}
+                aria-controls={flat.length ? 'cmdk-list' : undefined} aria-activedescendant={flat[active] ? `cmdk-${active}` : undefined}
                 className="h-13 flex-1 bg-transparent text-[15px] text-ink-1 outline-none placeholder:text-ink-3" />
               {isFetching && <span className="size-3.5 animate-spin rounded-full border-2 border-line-strong border-t-accent" aria-label="Searching" />}
               <button onClick={onClose} className="rounded p-1 text-ink-3 hover:text-ink-1" aria-label="Close search"><X size={16} /></button>
             </div>
-            <div ref={listRef} id="cmdk-list" role="listbox" className="max-h-[min(60vh,460px)] overflow-y-auto p-2">
+            <div ref={listRef} id="cmdk-list" role={flat.length ? 'listbox' : undefined} aria-label={flat.length ? 'Search results' : undefined}
+              className="max-h-[min(60vh,460px)] overflow-y-auto p-2">
               {debounced.trim().length < 2 ? (
                 <div className="p-2">
                   <p className="eyebrow mb-2">Try</p>

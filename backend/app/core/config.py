@@ -2,9 +2,10 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -18,7 +19,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://civicpulse:civicpulse@localhost:5433/civicpulse"
     redis_url: str | None = "redis://localhost:6380/0"
 
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:5173"])
 
     # Management endpoints (ingestion triggers, uploads) require an API key.
     # A bootstrap admin token may be supplied via env; keys created with the CLI
@@ -37,6 +38,7 @@ class Settings(BaseSettings):
     upload_max_bytes: int = 10 * 1024 * 1024
     http_timeout_seconds: float = 60.0
     scheduler_enabled: bool = True
+    bootstrap_on_start: bool = False
 
     @field_validator("cors_origins", mode="before")
     @classmethod

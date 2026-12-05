@@ -1,0 +1,85 @@
+# CivicPulse: complete local stack.
+#   docker compose up --build        then open http://localhost:8080
+# The worker bootstraps an empty database by ingesting every public source
+# (boundaries, Census 2011, IMD rainfall, CPCB air quality). The first run
+# downloads ~300 MB of IMD files; set RAINFALL_YEARS to fetch fewer years.
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-civicpulse}:${POSTGRES_PASSWORD:-civicpulse}@db:5432/${POSTGRES_DB:-civicpulse}
+  REDIS_URL: redis://redis:6379/0
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+  ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+  DATA_GOV_IN_API_KEY: ${DATA_GOV_IN_API_KEY:-}
+  RAINFALL_YEARS: ${RAINFALL_YEARS:-2015-2025}
+  RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-240}
+  DATA_CACHE_DIR: /app/data/cache
+
+services:
+  db:
+    # postgis/postgis publishes amd64 images; on Apple Silicon Docker runs them under emulation.
+    image: ${POSTGIS_IMAGE:-postgis/postgis:16-3.4}
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-civicpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-civicpulse}
+      POSTGRES_DB: ${POSTGRES_DB:-civicpulse}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: ./backend
+    environment: *backend-env
+    volumes: [datacache:/app/data/cache]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    ports: ["${API_PORT:-8000}:8000"]
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "ingestion.jobs.ingestion_worker"]
+    environment:
+      <<: *backend-env
+      BOOTSTRAP_ON_START: "true"
+    volumes: [datacache:/app/data/cache]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import psycopg,os; psycopg.connect(os.environ['DATABASE_URL'].replace('+psycopg','')).close()"]
+      interval: 30s
+      retries: 3
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["${WEB_PORT:-8080}:80"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  datacache:

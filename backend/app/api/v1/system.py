@@ -32,9 +32,7 @@ def overview(db: Session = Depends(get_db)):
         regions = dict(q("SELECT level, count(*) FROM regions GROUP BY level"))
         ds = q("SELECT count(*) FILTER (WHERE integration_status='integrated'), count(*) FROM datasets")[0]
         src = q("SELECT count(*), count(*) FILTER (WHERE status='active') FROM dataset_sources")[0]
-        records = db.scalar(text("SELECT reltuples::bigint FROM pg_class WHERE relname='dataset_records'"))
-        if not records or records < 0:
-            records = db.scalar(text("SELECT count(*) FROM dataset_records"))
+        records = db.scalar(text("SELECT count(*) FROM dataset_records"))  # exact; the response is cached
         cats = q("SELECT category, count(*) n, sum(record_count) recs FROM datasets GROUP BY 1 ORDER BY 2 DESC, 1")
         coverage = q(
             """
