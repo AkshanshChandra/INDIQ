@@ -130,10 +130,15 @@ export default function Compare() {
 
   const set = (patch: Record<string, string | null>) => setParams((p) => {
     const n = new URLSearchParams(p)
-    for (const [k, v] of Object.entries(patch)) v ? n.set(k, v) : n.delete(k)
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) n.set(k, v)
+      else n.delete(k)
+    }
     return n
   }, { replace: true })
-  const addRegion = (id: string) => !regions.includes(id) && regions.length < MAX_REGIONS && set({ regions: [...regions, id].join(',') })
+  const addRegion = (id: string) => {
+    if (!regions.includes(id) && regions.length < MAX_REGIONS) set({ regions: [...regions, id].join(',') })
+  }
   const removeRegion = (id: string) => set({ regions: regions.filter((r) => r !== id).join(',') || null })
   const toggleIndicator = (id: string) => {
     const cur = indicatorIds.length ? indicatorIds : effectiveIndicators

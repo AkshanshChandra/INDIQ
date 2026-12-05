@@ -68,7 +68,8 @@ function TryIt({ example }: { example: string }) {
   }
   return (
     <div className="mt-2">
-      <Button size="sm" variant="ghost" icon={<Play size={12} />} onClick={run} disabled={busy}>{busy ? 'Requesting…' : `Try GET ${example}`}</Button>
+      <Button size="sm" variant="ghost" icon={<Play size={12} className="shrink-0" />} onClick={run} disabled={busy}
+        className="h-auto min-h-8 py-1 text-left break-all whitespace-normal">{busy ? 'Requesting…' : `Try GET ${example}`}</Button>
       {out && <pre className="num mt-2 max-h-72 overflow-auto rounded-md border border-line bg-surface-2 p-3 text-[11.5px] leading-relaxed text-ink-2">{out}</pre>}
     </div>
   )

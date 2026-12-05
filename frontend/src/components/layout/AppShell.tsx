@@ -35,7 +35,6 @@ export function AppShell() {
   const [menu, setMenu] = useState(false)
   const location = useLocation()
   useCommandK(() => setSearch(true))
-  useEffect(() => setMenu(false), [location.pathname])
   const fullBleed = location.pathname.startsWith('/explore')
 
   return (

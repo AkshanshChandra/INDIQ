@@ -65,6 +65,8 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npx tsc -b
+      - name: Lint
+        run: npm run lint
       - name: Tests (Vitest + Testing Library + axe-core)
         run: npm test
       - name: Build

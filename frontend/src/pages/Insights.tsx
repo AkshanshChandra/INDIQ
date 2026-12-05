@@ -18,7 +18,7 @@ export default function Insights() {
   const page = Number(params.get('page') ?? 1)
   const regionInfo = useRegion(region)
   const q = useInsights({ kind: kind === 'all' ? undefined : kind, region: region ?? undefined, dataset: dataset || undefined, page, page_size: 24 })
-  const set = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); v ? n.set(k, v) : n.delete(k); if (k !== 'page') n.delete('page'); return n }, { replace: true })
+  const set = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); if (k !== 'page') n.delete('page'); return n }, { replace: true })
   const pages = q.data ? Math.ceil(q.data.total / 24) : 1
 
   return (

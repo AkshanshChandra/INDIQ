@@ -63,7 +63,8 @@ export default function Explore() {
   const selected = params.get('region')
   const isStationIndicator = indicatorId === 'aqi' || indicatorId.endsWith('_subindex')
   const layers = new Set((params.get('layers') ?? (isStationIndicator ? 'fill,stations' : 'fill')).split(',').filter(Boolean))
-  const [panelOpen, setPanelOpen] = useState(true)
+  // On phones the panel starts collapsed so the map is visible first.
+  const [panelOpen, setPanelOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768)
   const mapRef = useRef<IndiaMapHandle>(null)
   const { theme } = useTheme()
   const { push } = useRecentRegions()
@@ -71,7 +72,10 @@ export default function Explore() {
   const update = useCallback((patch: Record<string, string | null>) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev)
-      for (const [k, v] of Object.entries(patch)) v === null ? next.delete(k) : next.set(k, v)
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null) next.delete(k)
+        else next.set(k, v)
+      }
       return next
     }, { replace: true })
   }, [setParams])
@@ -108,7 +112,8 @@ export default function Explore() {
 
   const toggleLayer = (l: string) => {
     const next = new Set(layers)
-    next.has(l) ? next.delete(l) : next.add(l)
+    if (next.has(l)) next.delete(l)
+    else next.add(l)
     update({ layers: [...next].join(',') })
   }
 

@@ -39,6 +39,13 @@ def timeliness_score(age_days: float, expected_days: float) -> float:
     return 1 - (age_days - lo) / (hi - lo)
 
 
+def _span(days: float) -> str:
+    if days < 1:
+        hours = days * 24
+        return f"{hours:.0f} hour{'s' if round(hours) != 1 else ''}" if hours >= 1 else f"{days * 1440:.0f} min"
+    return f"{days:.0f} day{'s' if round(days) != 1 else ''}"
+
+
 def grade(score: float) -> str:
     return "A" if score >= 90 else "B" if score >= 75 else "C" if score >= 60 else "D"
 
@@ -60,7 +67,7 @@ def score_components(validation: dict, expected_days: float | None, last_update:
     if expected_days and last_update:
         age = (now - last_update).total_seconds() / 86400
         comps["timeliness"] = {"value": timeliness_score(age, expected_days),
-                               "detail": f"newest observation is {age:.1f} days old; publisher cadence ≈ {expected_days:g} days"}
+                               "detail": f"newest observation is {_span(age)} old; publisher updates every {_span(expected_days)}"}
     if not comps:
         return {"score": None, "grade": None, "components": [], "disclaimer": DISCLAIMER}
     total_w = sum(WEIGHTS[k] for k in comps)

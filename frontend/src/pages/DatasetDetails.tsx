@@ -185,11 +185,11 @@ function Passport({ d }: { d: DatasetDetail }) {
 
       <section className="panel lg:col-span-2">
         <PanelHeader title="Data schema" eyebrow={`${d.schema_fields.length} fields`} />
-        <table className="w-full text-[13px]">
+        <div className="overflow-x-auto"><table className="w-full text-[13px]">
           <caption className="sr-only">Schema fields</caption>
           <thead><tr className="border-b border-line text-left text-[11.5px] text-ink-3 uppercase"><th className="px-4 py-2 font-medium">Field</th><th className="px-4 py-2 font-medium">Type</th><th className="px-4 py-2 font-medium">Description</th></tr></thead>
           <tbody>{d.schema_fields.map((f) => <tr key={f.name} className="border-b border-line last:border-0"><td className="num px-4 py-2 text-ink-1">{f.name}</td><td className="num px-4 py-2 text-ink-3">{f.type}</td><td className="px-4 py-2 text-ink-2">{f.description}</td></tr>)}</tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   )

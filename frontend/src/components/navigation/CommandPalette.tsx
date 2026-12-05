@@ -29,45 +29,44 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const flat: SearchHit[] = useMemo(() => (data && debounced.trim().length >= 2 ? GROUPS.flatMap((g) => data.groups[g.key] ?? []) : []), [data, debounced])
 
-  useEffect(() => { setActive(0) }, [debounced])
-  useEffect(() => {
-    if (open) {
-      setQ('')
-      requestAnimationFrame(() => inputRef.current?.focus())
-    }
-  }, [open])
+  const close = () => {
+    setQ('')
+    setActive(0)
+    onClose()
+  }
   useEffect(() => {
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [active])
 
   const go = (hit: SearchHit) => {
-    onClose()
+    close()
     navigate(hit.href)
   }
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') onClose()
+    if (e.key === 'Escape') close()
     else if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, flat.length - 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
     else if (e.key === 'Enter' && flat[active]) { e.preventDefault(); go(flat[active]) }
   }
 
-  let index = -1
+  // Position of each group's first hit in the flat, keyboard-navigable list
+  const starts = GROUPS.reduce<{ acc: number; map: Record<string, number> }>((st, g) => ({ acc: st.acc + (data?.groups[g.key]?.length ?? 0), map: { ...st.map, [g.key]: st.acc } }), { acc: 0, map: {} }).map
   return (
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-3 pt-[12vh] backdrop-blur-[2px]"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} onMouseDown={onClose}>
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} onMouseDown={close}>
           <motion.div role="dialog" aria-modal="true" aria-label="Search CivicPulse" onMouseDown={(e) => e.stopPropagation()}
             initial={{ opacity: 0, y: -8, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.18 } }} exit={{ opacity: 0, scale: 0.99, transition: { duration: 0.1 } }}
             className="panel w-full max-w-[620px] overflow-hidden">
             <div className="flex items-center gap-2.5 border-b border-line px-4">
               <Search size={17} className="text-ink-3" aria-hidden />
-              <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
+              <input ref={inputRef} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setActive(0) }} onKeyDown={onKey}
                 placeholder="Search states, districts, cities, datasets…" aria-label="Search" role="combobox" aria-expanded={flat.length > 0}
                 aria-controls={flat.length ? 'cmdk-list' : undefined} aria-activedescendant={flat[active] ? `cmdk-${active}` : undefined}
                 className="h-13 flex-1 bg-transparent text-[15px] text-ink-1 outline-none placeholder:text-ink-3" />
               {isFetching && <span className="size-3.5 animate-spin rounded-full border-2 border-line-strong border-t-accent" aria-label="Searching" />}
-              <button onClick={onClose} className="rounded p-1 text-ink-3 hover:text-ink-1" aria-label="Close search"><X size={16} /></button>
+              <button onClick={close} className="rounded p-1 text-ink-3 hover:text-ink-1" aria-label="Close search"><X size={16} /></button>
             </div>
             <div ref={listRef} id="cmdk-list" role={flat.length ? 'listbox' : undefined} aria-label={flat.length ? 'Search results' : undefined}
               className="max-h-[min(60vh,460px)] overflow-y-auto p-2">
@@ -76,7 +75,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   <p className="eyebrow mb-2">Try</p>
                   <div className="flex flex-wrap gap-1.5">
                     {SUGGESTIONS.map((s) => (
-                      <button key={s} onClick={() => setQ(s)} className="rounded-md border border-line bg-surface-2 px-2.5 py-1 text-[13px] text-ink-2 hover:border-line-strong hover:text-ink-1">{s}</button>
+                      <button key={s} onClick={() => { setQ(s); setActive(0) }} className="rounded-md border border-line bg-surface-2 px-2.5 py-1 text-[13px] text-ink-2 hover:border-line-strong hover:text-ink-1">{s}</button>
                     ))}
                   </div>
                 </div>
@@ -91,9 +90,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   return (
                     <div key={g.key} role="group" aria-label={g.label} className="mb-1">
                       <p className="eyebrow px-2 pt-2 pb-1">{g.label}</p>
-                      {hits.map((h) => {
-                        index += 1
-                        const i = index
+                      {hits.map((h, j) => {
+                        const i = starts[g.key] + j
                         const Icon = g.icon
                         return (
                           <div key={`${h.type}-${h.id}`} id={`cmdk-${i}`} data-index={i} role="option" aria-selected={i === active}

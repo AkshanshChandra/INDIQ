@@ -19,7 +19,7 @@ import { CATEGORY_LABEL, formatCompact, formatDateTime, formatNumber, FREQUENCY_
 function Reveal({ children, className }: { children: React.ReactNode; className?: string }) {
   const reduce = useReducedMotion()
   return (
-    <motion.div className={className} initial={reduce ? false : { opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }}
+    <motion.div className={clsx('min-w-0', className)} initial={reduce ? false : { opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
       {children}
     </motion.div>
@@ -81,7 +81,7 @@ function Hero() {
       <div className="hairline-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)]" aria-hidden />
       <div className="pointer-events-none absolute -top-40 right-0 h-[520px] w-[720px] rounded-full opacity-[0.16] blur-3xl" style={{ background: 'radial-gradient(closest-side, var(--accent), transparent)' }} aria-hidden />
       <div className="relative mx-auto grid max-w-[1240px] items-center gap-10 px-5 pt-14 pb-16 lg:grid-cols-[1.02fr_1fr] lg:pt-20 lg:pb-24">
-        <motion.div variants={stagger} initial="initial" animate="animate">
+        <motion.div variants={stagger} initial="initial" animate="animate" className="min-w-0">
           <motion.p variants={rise} className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface-1 px-3 py-1 text-[12px] text-ink-2">
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-50 motion-reduce:hidden" /><span className="relative size-2 rounded-full bg-good" /></span>
             {stations.data ? <>Live: <span className="num text-ink-1">{stations.data.features.length}</span> CPCB stations · {timeAgo(stations.data.latest)}</> : 'Connecting to live data…'}

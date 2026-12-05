@@ -133,6 +133,8 @@
     cursor: pointer;
   }
   button:disabled { cursor: not-allowed; }
+  /* Grid items default to min-width:auto, which lets wide content (code, tables) blow out narrow layouts. */
+  :where(.grid) > * { min-width: 0; }
   .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 }
 

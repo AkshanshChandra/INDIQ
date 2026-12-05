@@ -137,6 +137,8 @@ export const IndiaMap = forwardRef<IndiaMapHandle, Props>(function IndiaMap(prop
     const ro = new ResizeObserver(() => m.resize())
     ro.observe(container.current)
     return () => { ro.disconnect(); m.remove(); map.current = null }
+    // The map is created once; leftInset only shapes the initial fit (later fits read it via sidePadding).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [interactive])
 
   // ---- data
@@ -187,7 +189,7 @@ export const IndiaMap = forwardRef<IndiaMapHandle, Props>(function IndiaMap(prop
   }
   const flyToRegion = (id: string) => {
     const f = geojson?.features.find((x: GeoJSON.Feature) => String(x.properties?.id) === id)
-    if (f && map.current) map.current.fitBounds(bboxOf(f.geometry), { padding: sidePadding(60, 420), maxZoom: 8, duration: 700 })
+    if (f && map.current) map.current.fitBounds(bboxOf(f.geometry), { padding: sidePadding(60, 420), maxZoom: 6.5, duration: 700 })
     return !!f
   }
   const flyToPoint = (lon: number, lat: number, zoom = 9) => map.current?.flyTo({ center: [lon, lat], zoom, duration: 700 })

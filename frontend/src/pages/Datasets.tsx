@@ -61,7 +61,7 @@ export default function Datasets() {
   const states = useRegions({ level: 'state', page_size: 100 })
   const districts = useRegions({ level: 'district', state: state || undefined, page_size: 500 })
 
-  const set = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); v ? n.set(k, v) : n.delete(k); n.delete('page'); return n }, { replace: true })
+  const set = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); n.delete('page'); return n }, { replace: true })
   const toggle = (k: string, v: string) => setParams((p) => {
     const n = new URLSearchParams(p)
     const cur = n.getAll(k)
