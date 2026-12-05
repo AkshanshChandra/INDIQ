@@ -35,7 +35,8 @@ def resolve_region(db: Session, region: Region, ind: Indicator) -> tuple[str | N
         others = [d for d in (region.attributes or {}).get("districts", []) if d != parent.id]
         if others:
             names = [r.name for r in db.query(Region).filter(Region.id.in_(others)).limit(12)]
-            note += f" Its stations also lie in {', '.join(names)}, which are not included."
+            verb = "is" if len(names) == 1 else "are"
+            note += f" Some of its stations lie in {', '.join(names)}, which {verb} not included."
         return parent.id, note
     return region.id, None
 

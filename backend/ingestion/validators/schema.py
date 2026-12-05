@@ -36,6 +36,7 @@ def validate_records(df: pd.DataFrame, report: ValidationReport, known_indicator
     if missing_cols:
         raise ValueError(f"Normalised frame missing columns {missing_cols}")
 
+    df = df.reset_index(drop=True)  # masks below are label-based; duplicate labels would corrupt them
     report.rows_in += len(df)
     keep = pd.Series(True, index=df.index)
 

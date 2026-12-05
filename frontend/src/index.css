@@ -1,0 +1,200 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * CivicPulse design tokens.
+ * Style: data-dense dashboard (UI/UX Pro Max), dark-first with a warm light theme.
+ * Chart palettes were validated with the dataviz palette validator (CVD + contrast)
+ * against the surfaces below; see docs/design-system.md.
+ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #070b14;
+  --surface-1: #0b1220;
+  --surface-2: #101a2c;
+  --surface-3: #16223a;
+  --border: #1c2840;
+  --border-strong: #2a3956;
+  --text-1: #e7edf6;
+  --text-2: #a3b1c7;
+  --text-3: #7a89a3;
+  --accent: #2cc7db;
+  --accent-strong: #14a8bd;
+  --accent-ink: #04161b;
+  --accent-soft: rgb(44 199 219 / 0.12);
+  --focus: #5fe0f0;
+  --grid: rgb(163 177 199 / 0.10);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --map-land: #121c2f;
+  --map-line: #2a3956;
+  --map-water: #070b14;
+
+  --series-1: #14a8bd;
+  --series-2: #e76624;
+  --series-3: #9887ef;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+
+  --good: #0aac23;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --critical: #dc3c3d;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface-1: #ffffff;
+  --surface-2: #f1efe9;
+  --surface-3: #e8e5dc;
+  --border: #e3dfd5;
+  --border-strong: #cfc9bb;
+  --text-1: #0e1726;
+  --text-2: #435066;
+  --text-3: #5f6b7e;
+  --accent: #0a7d91;
+  --accent-strong: #0891a8;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(8 145 168 / 0.10);
+  --focus: #0a7d91;
+  --grid: rgb(14 23 38 / 0.08);
+  --shadow: 0 1px 2px rgb(14 23 38 / 0.06), 0 8px 24px -12px rgb(14 23 38 / 0.18);
+  --map-land: #ebe8e0;
+  --map-line: #bfb8a8;
+  --map-water: #f6f5f1;
+
+  --series-1: #0891a8;
+  --series-2: #f47230;
+  --series-3: #6a4ce2;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink-1: var(--text-1);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-warning: var(--warning);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical);
+
+  --shadow-panel: var(--shadow);
+  --radius-panel: 10px;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--text-1);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button, [role='button'], a, summary, select, label[for] {
+    cursor: pointer;
+  }
+  button:disabled { cursor: not-allowed; }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+}
+
+@layer components {
+  .panel {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+  }
+  .hairline-grid {
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border-radius: 6px;
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* MapLibre controls/popups themed to the design system */
+.maplibregl-popup-content {
+  background: var(--surface-1) !important;
+  color: var(--text-1);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px !important;
+  box-shadow: var(--shadow) !important;
+  padding: 10px 12px !important;
+  font-family: var(--font-sans);
+}
+.maplibregl-popup-tip { display: none; }
+.maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--surface-1) 80%, transparent) !important; color: var(--text-3) !important; font-size: 10px; }
+.maplibregl-ctrl-attrib a { color: var(--text-2) !important; }
+
+@media print {
+  [data-print-hide] { display: none !important; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .panel { box-shadow: none; border-color: #ccc; }
+}

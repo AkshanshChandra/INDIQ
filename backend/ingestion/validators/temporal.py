@@ -8,6 +8,7 @@ from ingestion.validators.report import ValidationReport
 
 
 def validate_periods(df: pd.DataFrame, report: ValidationReport, *, future_tolerance: timedelta = timedelta(hours=6), stale_after: timedelta | None = None) -> pd.DataFrame:
+    df = df.reset_index(drop=True)
     start = pd.to_datetime(df["period_start"], utc=True, errors="coerce")
     end = pd.to_datetime(df["period_end"], utc=True, errors="coerce")
     unparseable = start.isna() | end.isna()

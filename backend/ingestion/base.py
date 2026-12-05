@@ -202,7 +202,7 @@ class BaseAdapter(ABC):
         version.records_inserted, version.records_updated = inserted, updated
         if len(valid):
             version.temporal_start = valid["period_start"].min().date()
-            version.temporal_end = valid["period_end"].max().date()
+            version.temporal_end = (valid["period_end"].max() - pd.Timedelta(seconds=1)).date()  # period ends are exclusive
         version.validation = report.as_dict()
         version.notes = f"{inserted} inserted, {updated} updated, {report.rows_rejected} rejected"
         db.flush()
@@ -265,7 +265,7 @@ def refresh_dataset_stats(db: Session, dataset_id: str) -> None:
         return
     row = db.execute(text(
         """
-        SELECT count(*) AS n, min(period_start)::date AS t0, max(period_end)::date AS t1, max(period_start) AS latest,
+        SELECT count(*) AS n, min(period_start)::date AS t0, (max(period_end) - interval '1 second')::date AS t1, max(period_start) AS latest,
                count(DISTINCT coalesce(r.region_id, s.district_id)) AS regions
         FROM dataset_records r LEFT JOIN monitoring_stations s ON s.id = r.station_id
         WHERE r.dataset_id = :d
