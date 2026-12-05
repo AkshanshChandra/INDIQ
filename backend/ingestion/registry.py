@@ -5,8 +5,6 @@ from ingestion.base import BaseAdapter
 
 def _adapters() -> dict[str, type[BaseAdapter]]:
     from ingestion.sources.boundaries import BoundariesAdapter
-    return {BoundariesAdapter.id: BoundariesAdapter}
-    from ingestion.sources.boundaries import BoundariesAdapter
     from ingestion.sources.census import Census2011Adapter
     from ingestion.sources.cpcb import CpcbRealtimeAdapter
     from ingestion.sources.csv_import import CsvImportAdapter

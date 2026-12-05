@@ -27,7 +27,14 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
-from app.models import Dataset, DatasetSource, DatasetVersion, Indicator, IngestionJob, IngestionLog
+from app.models import (
+    Dataset,
+    DatasetSource,
+    DatasetVersion,
+    Indicator,
+    IngestionJob,
+    IngestionLog,
+)
 from ingestion.validators.report import ValidationReport
 from ingestion.validators.schema import validate_records
 from ingestion.validators.temporal import validate_periods
@@ -73,6 +80,8 @@ class IngestionContext:
 
     def archive(self, dataset_id: str, artefact: RawArtefact) -> RawArtefact:
         """Keep a gzip copy of every distinct raw payload so past versions can be re-processed."""
+        if artefact.archive_path:  # adapter keeps its own durable cache (e.g. large NetCDF files)
+            return artefact
         folder = self.settings.data_cache_dir / "raw" / dataset_id
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"{artefact.sha256[:16]}-{artefact.name}.gz"
@@ -107,7 +116,7 @@ class BaseAdapter(ABC):
     def stale_after(self, dataset_id: str):  # noqa: ANN201 - optional timedelta
         return None
 
-    def after_write(self, ctx: IngestionContext, results: list[RunResult]) -> None:
+    def after_write(self, ctx: IngestionContext, results: list[RunResult]) -> None:  # noqa: B027 - optional hook
         """Hook for derived tables (e.g. station metadata)."""
 
     # --- pipeline ----------------------------------------------------------------

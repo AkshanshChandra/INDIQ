@@ -12,7 +12,13 @@ import pandas as pd
 from sqlalchemy import text
 
 from app.models import Region
-from ingestion.base import combined_checksum, BaseAdapter, IngestionContext, RawArtefact, RunResult
+from ingestion.base import (
+    BaseAdapter,
+    IngestionContext,
+    RawArtefact,
+    RunResult,
+    combined_checksum,
+)
 from ingestion.http import fetch_bytes
 from ingestion.regions import STATE_ISO, canonical_state, slugify
 from ingestion.validators.report import ValidationReport

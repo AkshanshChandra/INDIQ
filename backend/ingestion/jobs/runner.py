@@ -61,6 +61,8 @@ def run_job(job_id: int) -> str:
             return "succeeded"
         except SourceUnavailable as exc:
             db.rollback()
+            get_adapter(job.adapter).ensure_catalogue(db)  # keep the source listed with its status
+            db.commit()
             return _finish_failed(db, job_id, f"Source unavailable: {exc}", status="skipped")
         except Exception as exc:  # noqa: BLE001 - every failure must be recorded
             db.rollback()

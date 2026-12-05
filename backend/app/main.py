@@ -1,0 +1,91 @@
+"""CivicPulse API application."""
+
+import time
+import uuid
+
+import structlog
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
+
+from app import __version__
+from app.api.v1 import datasets, explore, export, ingestion, insights, regions, system
+from app.core.cache import get_cache
+from app.core.config import get_settings
+from app.core.logging import configure_logging, get_logger
+
+settings = get_settings()
+configure_logging(settings.log_level, json=settings.environment != "development")
+log = get_logger("api")
+
+app = FastAPI(
+    title="CivicPulse API",
+    version=__version__,
+    summary="Open, versioned access to India's public data: regions, datasets, provenance, comparisons and insights.",
+    description=(
+        "Public read endpoints need no authentication. Management endpoints (`POST /ingestion/*`) require an `X-API-Key` header.\n\n"
+        "Every dataset carries its source, licence and attribution. Please credit the original publisher when you reuse data."
+    ),
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/v1/openapi.json",
+    license_info={"name": "MIT (code); see each dataset for data licences"},
+)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-API-Key"],
+                   max_age=600)
+
+RATE_EXEMPT = ("/api/v1/health",)
+
+
+@app.middleware("http")
+async def platform_middleware(request: Request, call_next):  # noqa: ANN001, ANN201
+    request_id = request.headers.get("x-request-id", "")[:64] or uuid.uuid4().hex[:16]
+    structlog.contextvars.bind_contextvars(request_id=request_id)
+    start = time.perf_counter()
+    limit = settings.rate_limit_per_minute
+    if limit and request.url.path.startswith("/api/") and request.url.path not in RATE_EXEMPT:
+        client = request.client.host if request.client else "unknown"
+        window = int(time.time() // 60)
+        count = get_cache().incr_window(f"rl:{client}:{window}", 60)
+        if count > limit:
+            return JSONResponse({"error": {"code": "rate_limited", "message": "Too many requests. Please slow down."}}, status_code=429,
+                                headers={"Retry-After": str(60 - int(time.time()) % 60)})
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Frame-Options"] = "DENY"
+    if request.url.path.startswith("/api/v1") and request.method == "GET" and "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "public, max-age=60"
+    log.info("request", method=request.method, path=request.url.path, status=response.status_code,
+             ms=round((time.perf_counter() - start) * 1000, 1))
+    structlog.contextvars.clear_contextvars()
+    return response
+
+
+@app.exception_handler(HTTPException)
+async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
+    code = {400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 413: "payload_too_large",
+            415: "unsupported_media_type", 422: "invalid_request", 429: "rate_limited"}.get(exc.status_code, "error")
+    return JSONResponse({"error": {"code": code, "message": str(exc.detail)}}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    first = exc.errors()[0] if exc.errors() else {}
+    where = ".".join(str(p) for p in first.get("loc", []) if p not in ("query", "body"))
+    return JSONResponse({"error": {"code": "invalid_request", "message": f"{where}: {first.get('msg', 'invalid input')}", "details": exc.errors()[:5]}},
+                        status_code=422)
+
+
+@app.exception_handler(Exception)
+async def unhandled(_: Request, exc: Exception) -> JSONResponse:
+    log.error("unhandled_error", error_type=type(exc).__name__)
+    return JSONResponse({"error": {"code": "internal_error", "message": "Something went wrong on our side."}}, status_code=500)
+
+
+for module in (system, regions, datasets, explore, insights, ingestion, export):
+    app.include_router(module.router, prefix="/api/v1")

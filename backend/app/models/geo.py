@@ -1,7 +1,16 @@
 """Geography: administrative regions, their boundaries and monitoring stations."""
 
 from geoalchemy2 import Geometry
-from sqlalchemy import ARRAY, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    ARRAY,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
