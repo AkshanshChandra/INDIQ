@@ -77,6 +77,8 @@ The job queue is a Postgres table claimed with `FOR UPDATE SKIP LOCKED`, so seve
 ## Request path
 
 `nginx (SPA + /api proxy) → FastAPI middleware (request id, rate limit, security headers, timing log) → router → service → SQL`.
-Expensive, slow-changing responses (GeoJSON boundaries, map values, overview stats) are cached in Redis with short TTLs and invalidated after ingestion.
+Expensive, slow-changing responses (GeoJSON boundaries, vector tiles, map values, overview stats) are cached in Redis and invalidated after ingestion. Boundary payloads and tiles are cached for a day, observation payloads for minutes.
+
+The map draws state and district polygons from PostGIS-generated vector tiles (`ST_AsMVT`), so only the visible area is fetched, and full-resolution geometry is used only from z7. Station points are fetched per viewport from z6 and clustered on the client. Label points and a selected region's full-resolution outline are loaded lazily. See [ADR 0005](adr/0005-basemap-without-borders.md) for the base map.
 
 See also [ADRs](adr/) for the main decisions.

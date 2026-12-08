@@ -1,30 +1,39 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { clsx } from 'clsx'
-import { Layers, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
+import { MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import { useGeojson, useIndicators, useMapValues, useRegion, useSearch, useStations } from '@/api/hooks'
+import { ease } from '@/animations/motion'
+import { api } from '@/api/client'
+import { useBoundary, useChoropleth, useGeoIndicators, useObservations, useRegion, useRegionLabels, useSearch } from '@/api/hooks'
 import { RegionPanel } from '@/components/datasets/RegionPanel'
-import { AqiLegend, SequentialLegend } from '@/components/maps/Legend'
-import { IndiaMap, type IndiaMapHandle } from '@/components/maps/IndiaMap'
+import { IndiaMap, type HoverInfo, type IndiaMapHandle, type Viewport } from '@/components/maps/IndiaMap'
+import { LayerPanel } from '@/components/maps/LayerPanel'
+import { MapLegend, NoDataSwatch } from '@/components/maps/Legend'
+import { TimelineControl } from '@/components/maps/TimelineControl'
 import { AqiChip } from '@/components/ui/Badges'
-import { Segmented } from '@/components/ui/Segmented'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/States'
+import { useFilters } from '@/contexts/FiltersContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useRecentRegions } from '@/hooks/useLocalStorage'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import type { Choropleth, GeoIndicator } from '@/types/api'
 import { aqiCategory, sequentialColors } from '@/utils/colors'
-import { formatPeriod, formatValue, LEVEL_LABEL } from '@/utils/format'
+import { formatPeriod, formatValue, timeAgo } from '@/utils/format'
 
 const DEFAULT_INDICATOR = 'aqi'
+const STATION_DATASET = 'cpcb-aqi-realtime'
 
 function RegionSearch({ onPick }: { onPick: (id: string) => void }) {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const debounced = useDebounced(q, 150)
-  const { data } = useSearch(debounced)
+  const { data, isFetching } = useSearch(debounced)
   const hits = data?.groups.regions ?? []
   const pick = (id: string) => { onPick(id); setQ(''); setOpen(false) }
   return (
@@ -39,11 +48,12 @@ function RegionSearch({ onPick }: { onPick: (id: string) => void }) {
           if (e.key === 'Escape') setOpen(false)
         }}
         role="combobox" aria-expanded={open && hits.length > 0} aria-controls="region-hits" aria-autocomplete="list"
-        placeholder="Search state, district or city" className="h-9 w-full rounded-md border border-line bg-surface-2 pr-2 pl-8 text-[13px] text-ink-1 outline-none placeholder:text-ink-3 focus:border-line-strong" />
+        aria-activedescendant={open && hits[active] ? `hit-${hits[active].id}` : undefined}
+        placeholder="Search states, districts, cities" className="h-9 w-full rounded-lg border border-line bg-surface-2 pr-2 pl-8 text-[13px] text-ink-1 outline-none placeholder:text-ink-3 focus:border-line-strong" />
       {open && debounced.length >= 2 && (
         <ul id="region-hits" role="listbox" className="panel absolute inset-x-0 top-[calc(100%+4px)] z-30 max-h-64 overflow-y-auto p-1">
-          {hits.length === 0 ? <li className="px-2.5 py-2 text-[12.5px] text-ink-3">No places match “{debounced}”.</li> : hits.map((h, i) => (
-            <li key={h.id} role="option" aria-selected={i === active} onMouseDown={() => pick(h.id)} onMouseMove={() => setActive(i)}
+          {hits.length === 0 ? <li className="px-2.5 py-2 text-[12.5px] text-ink-3">{isFetching ? 'Searching…' : `No places match “${debounced}”.`}</li> : hits.map((h, i) => (
+            <li key={h.id} id={`hit-${h.id}`} role="option" aria-selected={i === active} onMouseDown={() => pick(h.id)} onMouseMove={() => setActive(i)}
               className={clsx('cursor-pointer rounded px-2.5 py-1.5', i === active && 'bg-surface-3')}>
               <span className="block text-[13px] text-ink-1">{h.title}</span>
               <span className="block text-[11.5px] text-ink-3">{h.subtitle}</span>
@@ -55,19 +65,44 @@ function RegionSearch({ onPick }: { onPick: (id: string) => void }) {
   )
 }
 
+/** Snap a viewport outward to a 1° grid so nearby pans share a cached request. */
+const snapBbox = (b: [number, number, number, number]) =>
+  [Math.floor(b[0]), Math.floor(b[1]), Math.ceil(b[2]), Math.ceil(b[3])].map((v, i) => Math.max(i % 2 ? -90 : -180, Math.min(i % 2 ? 90 : 180, v))).join(',')
+
 export default function Explore() {
   const [params, setParams] = useSearchParams()
-  const indicatorId = params.get('indicator') ?? DEFAULT_INDICATOR
-  const level = (params.get('level') as 'state' | 'district') ?? 'state'
-  const period = params.get('period')
-  const selected = params.get('region')
-  const isStationIndicator = indicatorId === 'aqi' || indicatorId.endsWith('_subindex')
-  const layers = new Set((params.get('layers') ?? (isStationIndicator ? 'fill,stations' : 'fill')).split(',').filter(Boolean))
-  // On phones the panel starts collapsed so the map is visible first.
-  const [panelOpen, setPanelOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768)
-  const mapRef = useRef<IndiaMapHandle>(null)
+  const qc = useQueryClient()
   const { theme } = useTheme()
   const { push } = useRecentRegions()
+  const filters = useFilters()
+  const mapRef = useRef<IndiaMapHandle>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const selectionFromClick = useRef(false)
+  const [viewport, setViewport] = useState<Viewport | null>(null)
+  const wide = useMediaQuery('(min-width: 768px)')
+  const [legendExpanded, setLegendExpanded] = useState(false)
+  // On phones the panel starts collapsed so the map is visible first.
+  const [panelOpen, setPanelOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768)
+
+  const geoIndicators = useGeoIndicators()
+  const groups = useMemo(() => geoIndicators.data?.groups ?? [], [geoIndicators.data])
+  const allIndicators = useMemo(() => groups.flatMap((g) => g.indicators), [groups])
+
+  const indicatorId = params.get('indicator') ?? DEFAULT_INDICATOR
+  const indicator: GeoIndicator | undefined = allIndicators.find((i) => i.id === indicatorId)
+  const isAq = indicator?.dataset_id === STATION_DATASET
+  const levelParam = (params.get('level') as 'state' | 'district') ?? 'state'
+  const level = indicator && !indicator.levels.includes(levelParam) ? indicator.levels[0] : levelParam
+  const layers = useMemo(() => {
+    const raw = params.get('layers')
+    if (raw !== null) return new Set(raw.split(',').filter(Boolean))
+    return new Set(['base', 'states', 'labels', 'fill', ...(level === 'district' ? ['districts'] : []), ...(isAq || !params.get('indicator') ? ['stations'] : [])])
+  }, [params, level, isAq])
+  const shading = layers.has('fill')
+  const selected = params.get('region')
+  const from = params.get('from')
+  const to = params.get('to')
+  const periodParam = params.get('period')
 
   const update = useCallback((patch: Record<string, string | null>) => {
     setParams((prev) => {
@@ -79,159 +114,243 @@ export default function Explore() {
       return next
     }, { replace: true })
   }, [setParams])
+  const setLayers = (next: Set<string>) => update({ layers: [...next].join(',') })
 
-  const indicators = useIndicators()
-  const geo = useGeojson(level)
-  const values = useMapValues(indicatorId, level, period)
-  const stations = useStations(isStationIndicator && (layers.has('stations') || layers.has('heat')))
+  // ---------------------------------------------------------------- data
+  const choro = useChoropleth({ indicator: indicatorId, level, date: periodParam }, shading && !!indicator)
+  const data: Choropleth | undefined = choro.data?.indicator.id === indicatorId && choro.data.level === level ? choro.data : undefined
+  const period = data?.period ?? null
+  const periods = useMemo(() => data?.periods ?? [], [data])
+
+  // Prefetch neighbouring periods so stepping through time is instant.
+  useEffect(() => {
+    if (!data?.period || periods.length < 2) return
+    const i = periods.indexOf(data.period)
+    for (const p of [periods[i - 1], periods[i + 1]].filter(Boolean)) {
+      const key = { indicator: indicatorId, level, date: p }
+      void qc.prefetchQuery({ queryKey: ['choropleth', key], queryFn: () => api.choropleth(key), staleTime: 60_000 })
+    }
+  }, [data?.period, periods, indicatorId, level, qc])
+
+  const stationIndicator = isAq && indicator?.has_points ? indicatorId : 'aqi'
+  const bbox = viewport && viewport.zoom >= 6 ? snapBbox(viewport.bbox) : null
+  const stations = useObservations({ indicator: stationIndicator, date: isAq && shading ? period : null, bbox }, layers.has('stations'))
+
+  const stateLabels = useRegionLabels('state', layers.has('labels'))
+  const districtLabels = useRegionLabels('district', layers.has('labels') && (level === 'district' || (viewport?.zoom ?? 0) >= 5.4))
+  const labels = useMemo(() => [stateLabels.data, districtLabels.data].filter((x): x is NonNullable<typeof x> => !!x), [stateLabels.data, districtLabels.data])
+
   const selectedRegion = useRegion(selected)
-  const indicator = values.data?.indicator ?? indicators.data?.find((i) => i.id === indicatorId)
+  const boundary = useBoundary(selected && selectedRegion.data?.has_boundary ? selected : null)
 
+  // ---------------------------------------------------------------- colours
   const ramp = sequentialColors(indicatorId, theme)
-  const colorFor = useCallback((id: string) => {
-    const v = values.data?.values[id]
-    if (v === undefined) return null
-    if (values.data?.legend_kind === 'categorical') return aqiCategory(v)?.color ?? null
-    const bin = values.data?.legend.find((b, i, arr) => v >= b.min && (v <= b.max || i === arr.length - 1))
-    return bin ? ramp[Math.min(bin.color_index, ramp.length - 1)] : null
-  }, [values.data, ramp])
+  const colors = useMemo(() => {
+    if (!data || !shading) return null
+    const out = new Map<string, string>()
+    for (const [id, v] of Object.entries(data.values)) {
+      if (data.legend_kind === 'categorical') { const c = aqiCategory(v); if (c) out.set(id, c.color); continue }
+      const bin = data.legend.find((b, i, arr) => v >= b.min && (v <= b.max || i === arr.length - 1))
+      if (bin) out.set(id, ramp[Math.min(bin.color_index, ramp.length - 1)])
+    }
+    return out
+  }, [data, shading, ramp])
 
-  // Fly to the selected region and remember it
+  // ---------------------------------------------------------------- selection <-> camera <-> global filters
+  useEffect(() => {
+    // Adopt the globally focused region when the map opens without one (not on phones, where the drawer would cover the map).
+    if (!selected && filters.region && !params.has('region') && window.matchMedia('(min-width: 768px)').matches) update({ region: filters.region.id })
+    if (!from && !to && (filters.range.from || filters.range.to)) update({ from: filters.range.from, to: filters.range.to })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => { filters.setRange({ from, to }) }, [from, to]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const r = selectedRegion.data
     if (!r) return
     push({ id: r.id, name: r.name, level: r.level })
-    if (r.level === 'district' && level !== 'district' && r.has_boundary) update({ level: 'district' })
-    const t = setTimeout(() => {
-      const ok = mapRef.current?.flyToRegion(r.id)
-      if (!ok && r.lon && r.lat) mapRef.current?.flyToPoint(r.lon, r.lat, r.level === 'city' ? 9 : 6)
-    }, 250)
-    return () => clearTimeout(t)
+    filters.setRegion({ id: r.id, name: r.name, level: r.level })
+    if (r.level === 'district' && level !== 'district' && indicator?.levels.includes('district')) {
+      update({ level: 'district', layers: [...new Set([...layers, 'districts'])].join(',') })
+    }
+    if (!r.has_boundary && r.lon && r.lat && !selectionFromClick.current) mapRef.current?.flyToPoint(r.lon, r.lat, r.level === 'city' ? 9 : 6)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRegion.data?.id, geo.data])
+  }, [selectedRegion.data?.id])
+  useEffect(() => {
+    if (!boundary.data) return
+    if (!selectionFromClick.current) mapRef.current?.fitBbox(boundary.data.bbox, { maxZoom: boundary.data.properties.level === 'state' ? 6.5 : 8.5 })
+    selectionFromClick.current = false
+  }, [boundary.data])
 
-  const toggleLayer = (l: string) => {
-    const next = new Set(layers)
-    if (next.has(l)) next.delete(l)
-    else next.add(l)
-    update({ layers: [...next].join(',') })
+  const select = (id: string | null, fromClick: boolean) => {
+    selectionFromClick.current = fromClick
+    update({ region: id })
+    if (!id) filters.setRegion(null)
   }
 
-  const grouped = useMemo(() => {
-    const g = new Map<string, typeof indicators.data>()
-    for (const i of indicators.data ?? []) {
-      if (!i.geographic_levels.some((l) => l === 'state' || l === 'district')) continue
-      g.set(i.dataset_id, [...(g.get(i.dataset_id) ?? []), i])
-    }
-    return g
-  }, [indicators.data])
-  const DATASET_LABEL: Record<string, string> = { 'cpcb-aqi-realtime': 'Air quality · CPCB', 'imd-rainfall-gridded': 'Rainfall · IMD', 'census-2011-population': 'Population · Census 2011' }
+  // ---------------------------------------------------------------- layer actions
+  const onShade = (groupId: string | null) => {
+    const next = new Set(layers)
+    if (!groupId) { next.delete('fill'); setLayers(next); return }
+    const g = groups.find((x) => x.id === groupId)
+    const ind = g?.indicators.find((i) => i.id === indicatorId) ?? g?.indicators[0]
+    if (!ind) return
+    next.add('fill')
+    if (ind.dataset_id === STATION_DATASET && ind.has_points) next.add('stations')
+    update({ indicator: ind.id, period: null, level: ind.levels.includes(level) ? level : ind.levels[0], layers: [...next].join(',') })
+  }
+  const onLevel = (l: 'state' | 'district') => {
+    const next = new Set(layers)
+    if (l === 'district') next.add('districts')
+    update({ level: l, period: null, layers: [...next].join(',') })
+  }
+  const onToggle = (layer: string, on: boolean) => {
+    const next = new Set(layers)
+    if (on) next.add(layer)
+    else next.delete(layer)
+    setLayers(next)
+  }
+  const onRange = (f: string | null, t: string | null) => {
+    const patch: Record<string, string | null> = { from: f, to: t }
+    if (period && ((f && period < f) || (t && period > t))) patch.period = (t && period > t ? [...periods].reverse().find((p) => p <= t) : periods.find((p) => !f || p >= f)) ?? null
+    update(patch)
+  }
 
-  const tooltip = (id: string, name: string) => {
-    const v = values.data?.values[id]
-    const n = values.data?.counts[id]
+  // ---------------------------------------------------------------- tooltip
+  const unit = data?.indicator.unit ?? indicator?.unit ?? ''
+  const tooltip = (h: HoverInfo) => {
+    if (h.kind === 'station') {
+      const p = h.props
+      return (
+        <>
+          <p className="font-medium leading-snug text-ink-1">{p.name}</p>
+          <p className="mt-1.5 flex items-center gap-2"><AqiChip value={p.value} size="sm" />{p.predominant && <span className="text-[11px] text-ink-3">{p.predominant}</span>}</p>
+          <p className="mt-1.5 text-[11px] text-ink-3">Measured at this station · {formatPeriod(p.observed_at, 'hour')} ({timeAgo(p.observed_at)})</p>
+        </>
+      )
+    }
+    if (h.kind === 'cluster') {
+      return (
+        <>
+          <p className="font-medium text-ink-1"><span className="num">{h.count}</span> stations</p>
+          {h.max !== null && <p className="mt-1.5 flex items-center gap-2 text-[11.5px] text-ink-2">Worst reading <AqiChip value={h.max} size="sm" /></p>}
+          {h.mean !== null && <p className="mt-1 text-[11.5px] text-ink-2">Mean of <span className="num">{h.reporting}</span> reporting: <span className="num text-ink-1">{Math.round(h.mean)}</span></p>}
+          <p className="mt-1.5 text-[11px] text-ink-3">Click to zoom into the individual stations</p>
+        </>
+      )
+    }
+    const v = shading ? data?.values[h.id] : undefined
+    const n = data?.counts[h.id]
+    const flag = data?.flags[h.id]
     return (
       <>
-        <p className="font-medium text-ink-1">{name}</p>
-        {v === undefined ? <p className="text-ink-3">No data for this period</p> : isStationIndicator ? (
-          <p className="mt-1 flex items-center gap-2"><AqiChip value={v} size="sm" />{n ? <span className="text-[11px] text-ink-3">mean of {n} station{n > 1 ? 's' : ''}</span> : null}</p>
-        ) : <p className="num mt-0.5 text-ink-1">{formatValue(v, indicator?.unit ?? '')}</p>}
-        <p className="mt-1 text-[11px] text-ink-3">Click for details</p>
+        <p className="font-medium text-ink-1">{h.name}</p>
+        {shading && data && (v === undefined ? (
+          <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-ink-3"><NoDataSwatch /> No {data.indicator.short_name.toLowerCase()} value{data.value_type === 'station_mean' ? ' (no station here)' : ''}</p>
+        ) : data.legend_kind === 'categorical' ? (
+          <p className="mt-1.5 flex items-center gap-2"><AqiChip value={v} size="sm" /><span className="text-[11px] text-ink-3">mean of {n} station{n === 1 ? '' : 's'}</span></p>
+        ) : (
+          <p className="mt-0.5"><span className="num text-[15px] font-medium text-ink-1">{formatValue(v, unit)}</span>
+            <span className="ml-1.5 text-[11px] text-ink-3">{formatPeriod(data.period, data.indicator.granularity)}</span></p>
+        ))}
+        {flag === 'estimated' && <p className="mt-1 text-[11px] text-ink-3">Estimated from the nearest grid cell (district smaller than one cell)</p>}
+        {flag && flag !== 'estimated' && <p className="mt-1 text-[11px] text-ink-3">Flagged: {flag}</p>}
+        <p className="mt-1.5 text-[11px] text-ink-3">Click for details</p>
       </>
     )
   }
 
+  const drawerOpen = !!selected
+  const showLegend = (shading && (!!data || choro.isError)) || layers.has('stations')
+  const timeline = (
+    <AnimatePresence>
+      {shading && data && (
+        <motion.div key="timeline" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease, delay: 0.04 } }} exit={{ opacity: 0, y: 10, transition: { duration: 0.12 } }}
+          className="glass pointer-events-auto w-full max-w-[620px] shrink-0 px-3 py-2.5" role="group" aria-label="Time">
+          <TimelineControl periods={periods} value={period} granularity={data.indicator.granularity} from={from} to={to} busy={choro.isFetching}
+            onChange={(p) => update({ period: p })} onRange={onRange} />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+  const insets = { left: 336, right: drawerOpen ? 400 : 0 }
+  const loadingData = (shading && choro.isFetching) || stations.isFetching
+
   return (
-    <div className="relative h-[calc(100dvh-56px)] overflow-hidden">
-      <IndiaMap ref={mapRef} className="absolute inset-0" leftInset={panelOpen ? 340 : 16} ariaLabel={`Map of India showing ${indicator?.name ?? 'data'} by ${level}`}
-        geojson={geo.data} colorFor={colorFor} colorKey={`${indicatorId}-${level}-${values.data?.period}-${theme}`} selectedId={selected}
-        showFill={layers.has('fill')} showStations={isStationIndicator && layers.has('stations')} showHeatmap={isStationIndicator && layers.has('heat')}
-        stations={stations.data} renderTooltip={tooltip}
-        onSelect={(id) => update({ region: id })}
-        onStationClick={(p) => p.city_region_id && update({ region: String(p.city_region_id) })} />
+    <div ref={stageRef} className="relative h-[calc(100dvh-56px)] overflow-hidden bg-bg [&:fullscreen]:h-dvh">
+      <IndiaMap ref={mapRef} className="absolute inset-0" level={level} layers={layers} colors={colors} selectedId={selected} selectedBoundary={boundary.data}
+        stations={layers.has('stations') ? stations.data : undefined} labels={labels} renderTooltip={tooltip} insets={insets} fullscreenTarget={stageRef}
+        loading={loadingData} onViewportChange={setViewport} fillOpacity={data?.value_type === 'station_mean' ? 0.5 : 0.88}
+        ariaLabel={`Map of India${shading && indicator ? ` shaded by ${indicator.name} per ${level}` : ''}. Use the search box to select a region without a mouse.`}
+        onSelect={(id) => select(id, true)}
+        onStationClick={(p) => select(p.district_id ?? p.city_region_id ?? null, true)} />
 
-      {/* Control panel */}
-      <AnimatePresence initial={false}>
-        {panelOpen ? (
-          <motion.section key="panel" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0, transition: { duration: 0.2 } }} exit={{ opacity: 0, x: -12, transition: { duration: 0.12 } }}
-            aria-label="Map controls" className="panel absolute top-3 left-3 z-10 flex max-h-[calc(100%-24px)] w-[min(320px,calc(100%-24px))] flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
-              <h1 className="text-[14px] font-semibold tracking-[-0.01em]">Explore India</h1>
-              <button onClick={() => setPanelOpen(false)} className="grid size-7 place-items-center rounded text-ink-3 hover:bg-surface-2 hover:text-ink-1" aria-label="Hide controls"><X size={15} /></button>
-            </div>
-            <div className="space-y-4 overflow-y-auto p-3.5">
-              <RegionSearch onPick={(id) => update({ region: id })} />
-              <div>
-                <label htmlFor="indicator" className="eyebrow mb-1.5 block">Dataset & indicator</label>
-                <select id="indicator" value={indicatorId} onChange={(e) => update({ indicator: e.target.value, period: null, layers: null })}
-                  className="h-9 w-full rounded-md border border-line bg-surface-2 px-2.5 text-[13px] text-ink-1 outline-none focus:border-line-strong">
-                  {[...grouped.entries()].map(([ds, inds]) => (
-                    <optgroup key={ds} label={DATASET_LABEL[ds] ?? ds}>
-                      {inds!.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
-                {indicator && <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-3">{indicator.description}</p>}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="eyebrow">Regions</span>
-                <Segmented label="Region level" size="sm" value={level} onChange={(v) => update({ level: v, period: null })}
-                  options={[{ value: 'state', label: 'States' }, { value: 'district', label: 'Districts' }]} />
-              </div>
-              {values.data && values.data.periods.length > 1 && (
+      {/* Left column: controls on top, legend at the bottom. On phones the timeline joins this column. */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 bottom-3 z-10 flex flex-col gap-2 md:right-auto md:w-[324px]">
+        <AnimatePresence initial={false} mode="popLayout">
+          {panelOpen ? (
+            <motion.section key="panel" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0, transition: { duration: 0.24, ease } }} exit={{ opacity: 0, x: -14, transition: { duration: 0.14 } }}
+              aria-label="Map layers and search" className="glass pointer-events-auto flex min-h-[120px] shrink flex-col overflow-hidden max-md:max-h-[55%]">
+              <div className="flex items-center justify-between px-3.5 pt-3 pb-2">
                 <div>
-                  <label htmlFor="period" className="eyebrow mb-1.5 block">Period</label>
-                  <select id="period" value={period ?? values.data.period ?? ''} onChange={(e) => update({ period: e.target.value })}
-                    className="h-9 w-full rounded-md border border-line bg-surface-2 px-2.5 text-[13px] text-ink-1 outline-none focus:border-line-strong">
-                    {values.data.periods.map((p) => <option key={p} value={p}>{formatPeriod(p, indicator?.granularity ?? 'year')}</option>)}
-                  </select>
+                  <h1 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-1">Explore India</h1>
+                  <p className="text-[11.5px] text-ink-3">Real observations, shown where they were measured</p>
                 </div>
-              )}
-              <fieldset>
-                <legend className="eyebrow mb-1.5 flex items-center gap-1.5"><Layers size={12} aria-hidden /> Layers</legend>
-                <div className="space-y-1">
-                  {[
-                    { id: 'fill', label: `${level === 'state' ? 'State' : 'District'} choropleth`, enabled: true },
-                    { id: 'stations', label: 'Monitoring stations', enabled: isStationIndicator },
-                    { id: 'heat', label: 'Station heatmap', enabled: isStationIndicator },
-                  ].map((l) => (
-                    <label key={l.id} className={clsx('flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px]', l.enabled ? 'text-ink-1 hover:bg-surface-2' : 'text-ink-3 opacity-60')}>
-                      <input type="checkbox" checked={l.enabled && layers.has(l.id)} disabled={!l.enabled} onChange={() => toggleLayer(l.id)} className="size-3.5 accent-[var(--accent-strong)]" />
-                      {l.label}
-                      {!l.enabled && <span className="ml-auto text-[10.5px]">air quality only</span>}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="border-t border-line pt-3.5">
-                {values.isError ? <ErrorState error={values.error} onRetry={() => values.refetch()} /> : values.data && (
-                  values.data.legend_kind === 'categorical' ? <AqiLegend title={`${indicator?.short_name} · ${formatPeriod(values.data.period, 'hour')}`} />
-                    : <SequentialLegend bins={values.data.legend} colors={ramp} unit={indicator?.unit ?? ''} title={`${indicator?.short_name} · ${formatPeriod(values.data.period, indicator?.granularity ?? 'year')}`} />
-                )}
-                {values.data && (
-                  <p className="mt-2.5 text-[11.5px] text-ink-3">
-                    <span className="num text-ink-2">{values.data.coverage.with_data}</span> of <span className="num">{values.data.coverage.total}</span> {level === 'state' ? 'states/UTs' : 'districts'} have data.
-                    {values.data.note && <> {values.data.note}</>}
-                  </p>
-                )}
+                <button onClick={() => setPanelOpen(false)} className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink-1" aria-label="Hide map controls"><X size={15} /></button>
               </div>
-            </div>
-          </motion.section>
-        ) : (
-          <motion.button key="open" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPanelOpen(true)}
-            className="panel absolute top-3 left-3 z-10 flex h-9 items-center gap-2 px-3 text-[13px] text-ink-1" aria-label="Show map controls">
-            <SlidersHorizontal size={14} aria-hidden /> {indicator?.short_name ?? 'Controls'}
-          </motion.button>
-        )}
-      </AnimatePresence>
+              <div className="min-h-0 space-y-4 overflow-y-auto px-3.5 pt-1 pb-3.5">
+                <RegionSearch onPick={(id) => select(id, false)} />
+                {geoIndicators.isLoading ? <div className="space-y-2"><Skeleton className="h-20" /><Skeleton className="h-32" /></div>
+                  : geoIndicators.isError ? <ErrorState error={geoIndicators.error} onRetry={() => geoIndicators.refetch()} />
+                    : <LayerPanel groups={groups} indicatorId={indicatorId} shading={shading} level={level} layers={layers}
+                        onShade={onShade} onIndicator={(id) => update({ indicator: id, period: null })} onLevel={onLevel} onToggle={onToggle} />}
+              </div>
+            </motion.section>
+          ) : (
+            <motion.button key="open" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPanelOpen(true)}
+              className="glass pointer-events-auto flex h-9 items-center gap-2 self-start px-3 text-[13px] text-ink-1" aria-label="Show map controls">
+              <SlidersHorizontal size={14} aria-hidden /> {shading && indicator ? indicator.short_name : 'Layers'}
+            </motion.button>
+          )}
+        </AnimatePresence>
+        <div className="mt-auto" />
+        {!wide && timeline}
+        <AnimatePresence>
+          {showLegend && (
+            <motion.div key="legend" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease } }} exit={{ opacity: 0, y: 10, transition: { duration: 0.12 } }}
+              className="glass pointer-events-auto shrink-0 overflow-y-auto p-3 max-md:max-h-[30dvh] md:max-h-[46%]" role="group" aria-label="Map legend">
+              {shading && choro.isError ? <ErrorState error={choro.error} onRetry={() => choro.refetch()} />
+                : <MapLegend data={shading ? data : undefined} colors={ramp} level={level} showStations={layers.has('stations')} stationSnapshot={stations.data?.snapshot}
+                    compact={!wide && !legendExpanded} />}
+              {!wide && (
+                <button onClick={() => setLegendExpanded((v) => !v)} aria-expanded={legendExpanded} className="mt-1 text-[11.5px] font-medium text-accent">
+                  {legendExpanded ? 'Less' : 'What do these values mean?'}
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
-      {!selected && (
-        <div className="pointer-events-none absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface-1/90 px-3.5 py-1.5 text-[12px] text-ink-2 shadow-panel md:flex">
-          <MapPin size={13} className="text-accent" aria-hidden /> Click a {level === 'state' ? 'state' : 'district'}{isStationIndicator ? ' or station' : ''} to see its indicators and sources · {LEVEL_LABEL[level]} view
+      {/* Timeline (wide screens): centred in the space between the left column and the drawer. */}
+      {wide && (
+        <div className="pointer-events-none absolute bottom-3 z-10 flex justify-center" style={{ left: 348, right: drawerOpen ? 412 : 72 }}>
+          {timeline}
         </div>
       )}
 
-      <AnimatePresence>{selected && <RegionPanel key={selected} regionId={selected} focusIndicator={indicatorId} onClose={() => update({ region: null })} />}</AnimatePresence>
+      {!selected && !layers.has('fill') && !layers.has('stations') && (
+        <div className="pointer-events-none absolute top-3 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface-1/90 px-3.5 py-1.5 text-[12px] text-ink-2 shadow-panel md:flex">
+          <MapPin size={13} className="text-accent" aria-hidden /> No data layer is on. Choose one under “Shade regions by”.
+        </div>
+      )}
+
+      <AnimatePresence>
+        {selected && (
+          <RegionPanel key={selected} regionId={selected} focusIndicator={indicatorId} period={period} range={{ from, to }} mapValue={data}
+            boundary={boundary.data} onClose={() => select(null, true)} />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

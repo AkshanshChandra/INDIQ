@@ -26,7 +26,7 @@ India publishes a great deal of open data, but it is spread across portals, form
 
 | | |
 |---|---|
-| **Explore India**: an interactive MapLibre map with state and district choropleths, live CPCB stations, a heatmap layer, region search and a synchronised region drawer. | ![Explore: air quality](docs/screenshots/explore-aqi.jpg) |
+| **Explore India**: an interactive MapLibre map over a border-free OpenStreetMap base map, with vector-tile state and district boundaries and labels, air-quality, rainfall and population layers, clustered live CPCB stations, a timeline over stored periods, region search and a synchronised region drawer and dashboard. | ![Explore: air quality](docs/screenshots/explore-aqi.jpg) |
 | **Region drawer**: every indicator for a place, with sparklines, full history charts, data-availability explanations and source links. | ![Explore: monsoon rainfall by district](docs/screenshots/explore-rain.jpg) |
 | **Comparison Studio**: up to six states, districts or cities across up to eight indicators, with compatibility checks, geographic-substitution notes, a CSV report, print/PDF and shareable links. | ![Compare Mumbai and Pune](docs/screenshots/compare.jpg) |
 | **Dataset Passport**: provenance, coverage, validation checks, schema, versions and a documented quality score. | ![Dataset passport](docs/screenshots/passport.png) |
@@ -91,6 +91,8 @@ npm run dev                            # http://localhost:5173 (proxies /api to 
 | `UPLOAD_MAX_BYTES` | `10485760` | CSV upload size limit |
 | `BOOTSTRAP_ON_START` | `false` (`true` in compose) | Worker ingests all sources into an empty database |
 | `VITE_API_BASE` | `/api/v1` | Frontend build-time API base |
+| `VITE_BASEMAP_TILEJSON` | `https://tiles.openfreemap.org/planet` | Base map tileset (OpenMapTiles schema). `none` disables it |
+| `VITE_MAP_GLYPHS` | OpenFreeMap fonts | Label fonts for the map. `none` disables labels |
 
 ## Data sources
 
@@ -121,6 +123,13 @@ curl "http://localhost:8000/api/v1/explore/map?indicator=rainfall_jjas&level=dis
 # Dataset passport and CSV export
 curl "http://localhost:8000/api/v1/datasets/imd-rainfall-gridded"
 curl -OJ "http://localhost:8000/api/v1/export/csv?dataset=census-2011-population&indicator=sex_ratio"
+
+# Map data: states in a bounding box, a full-resolution boundary, a district choropleth on a date, stations at a snapshot
+curl "http://localhost:8000/api/v1/geo/states?bbox=72,15,80,22&geometry=none"
+curl "http://localhost:8000/api/v1/geo/boundaries/in-mh-pune"
+curl "http://localhost:8000/api/v1/geo/choropleth?indicator=rainfall_jjas&level=district&date=2020-09-30T00:00:00Z"
+curl "http://localhost:8000/api/v1/geo/observations?indicator=aqi&bbox=76.8,28.4,77.4,28.9"
+# Also: /geo/districts, /geo/indicators (mappable layers and their coverage), /geo/tiles/{state|district}/{z}/{x}/{y}.pbf
 
 # Management (admin key)
 python -m app.cli create-api-key "my laptop"

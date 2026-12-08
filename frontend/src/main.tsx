@@ -8,6 +8,7 @@ import { BrowserRouter } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import App from '@/App'
+import { FiltersProvider } from '@/contexts/FiltersContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 
 const queryClient = new QueryClient({
@@ -25,7 +26,9 @@ createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <MotionConfig reducedMotion="user">
           <BrowserRouter>
-            <App />
+            <FiltersProvider>
+              <App />
+            </FiltersProvider>
           </BrowserRouter>
         </MotionConfig>
       </QueryClientProvider>

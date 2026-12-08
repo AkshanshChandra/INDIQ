@@ -113,3 +113,46 @@ export interface StationFeature {
     value: number | null; observed_at: string; flag: string; category: string | null; predominant: string | null }
 }
 export interface StationCollection { type: 'FeatureCollection'; latest: string | null; features: StationFeature[] }
+
+// ---------------------------------------------------------------- geo API (/geo/*)
+/** What a mapped number is. Never present a station_mean as a measurement of the whole region. */
+export type ValueType = 'station_mean' | 'gridded_area_mean' | 'census_enumeration' | 'station_measurement' | 'reported'
+
+export interface GeoIndicator {
+  id: string; name: string; short_name: string; unit: string; granularity: string; dataset_id: string; dataset_title: string
+  provider: string; license_name: string; levels: ('state' | 'district')[]; has_points: boolean; value_type: ValueType; measurement: string
+  periods: number; first_period: string | null; last_period: string | null; observations: number; higher_is: string
+}
+export interface GeoLayerGroup { id: 'air_quality' | 'rainfall' | 'population' | 'infrastructure'; label: string; available: boolean; reason: string | null; indicators: GeoIndicator[] }
+export interface GeoIndicators { groups: GeoLayerGroup[] }
+
+export interface Choropleth extends MapValues {
+  requested_date: string | null; flags: Record<string, string>
+  stats: { min: number | null; max: number | null; mean: number | null; count: number }
+  classification: 'quantile' | 'cpcb_categories'; value_type: ValueType; measurement: string
+}
+
+export interface ObservationProps {
+  id: number; name: string; city: string | null; operator: string | null; city_region_id: string | null; district_id: string | null
+  state_id: string | null; value: number | null; observed_at: string; flag: string; category: string | null; predominant: string | null
+}
+export interface ObservationCollection {
+  type: 'FeatureCollection'; snapshot: string | null; requested_date: string | null; total: number; returned: number; page: number; page_size: number
+  features: { type: 'Feature'; id: number; geometry: { type: 'Point'; coordinates: [number, number] }; properties: ObservationProps }[]
+}
+
+export interface BoundaryProvenance {
+  dataset_id: string | null; dataset_title: string | null; provider: string | null; license_name: string | null; license_url: string | null
+  attribution: string | null; source_url: string | null; version_number: number | null; version_created_at: string | null; source_feature_id: string | null
+}
+export interface BoundaryFeature {
+  type: 'Feature'; id: string; bbox: [number, number, number, number]; geometry: GeoJSON.MultiPolygon | GeoJSON.Polygon
+  properties: {
+    id: string; name: string; level: RegionLevel; state_id: string | null; parent_id: string | null; iso_code: string | null
+    census_2011_code: string | null; area_km2: number | null; label_point: [number, number]; vertices: number; provenance: BoundaryProvenance
+  }
+}
+export interface RegionLabelCollection {
+  type: 'FeatureCollection'; total: number
+  features: { type: 'Feature'; id: string; bbox: number[]; geometry: GeoJSON.Point; properties: { id: string; name: string; level: string; state_id: string | null; state_name: string | null; area_km2: number | null } }[]
+}

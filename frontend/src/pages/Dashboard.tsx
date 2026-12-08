@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { ArrowRight, ArrowUpRight, Clock, Database, History, Lightbulb, Map as MapIcon, Radio, Rows3 } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Clock, Crosshair, X, Database, History, Lightbulb, Map as MapIcon, Radio, Rows3 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -13,6 +13,7 @@ import { QualityBadge, StatusDot } from '@/components/ui/Badges'
 import { PageHeader, PanelHeader } from '@/components/ui/Section'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/States'
+import { useFilters } from '@/contexts/FiltersContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useRecentRegions } from '@/hooks/useLocalStorage'
 import { sequentialColors } from '@/utils/colors'
@@ -65,6 +66,7 @@ export default function Dashboard() {
   const jobs = useJobs(12)
   const largest = useDatasets({ status: 'integrated', sort: 'records', page_size: 5 })
   const { recent } = useRecentRegions()
+  const focus = useFilters()
   const o = overview.data
 
   const activity = useMemo(() => {
@@ -84,6 +86,19 @@ export default function Dashboard() {
       <PageHeader eyebrow="Overview" title="India's public data, at a glance"
         description="Every figure on this page is computed from the CivicPulse database at request time."
         actions={<Link to="/explore" className="inline-flex h-9 items-center gap-2 rounded-md bg-accent-strong px-3.5 text-sm font-medium text-accent-ink hover:brightness-110"><MapIcon size={15} aria-hidden /> Open the map</Link>} />
+
+      {focus.region && (
+        <section aria-label="Focused region" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-accent/30 bg-accent-soft px-4 py-3">
+          <Crosshair size={16} className="text-accent" aria-hidden />
+          <p className="text-[13.5px] text-ink-1">Focused on <span className="font-semibold">{focus.region.name}</span>
+            <span className="text-ink-3"> · {LEVEL_LABEL[focus.region.level] ?? focus.region.level}, selected on the map</span></p>
+          <div className="ml-auto flex items-center gap-3 text-[12.5px]">
+            <Link to={`/regions/${focus.region.id}`} className="font-medium text-accent hover:underline">Region dashboard →</Link>
+            <Link to={`/explore?region=${focus.region.id}`} className="text-ink-2 hover:text-ink-1">Map</Link>
+            <button onClick={() => focus.setRegion(null)} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-surface-2 hover:text-ink-1" aria-label="Clear focused region"><X size={14} /></button>
+          </div>
+        </section>
+      )}
 
       <motion.section variants={stagger} initial="initial" animate="animate" aria-label="Application statistics"
         className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-line bg-line md:grid-cols-3 xl:grid-cols-6">
@@ -182,7 +197,7 @@ export default function Dashboard() {
             <ul className="grid sm:grid-cols-2">
               {recent.map((r) => (
                 <li key={r.id} className="border-b border-line sm:odd:border-r">
-                  <Link to={`/explore?region=${r.id}`} className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-surface-2">
+                  <Link to={`/regions/${r.id}`} className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-surface-2">
                     <span><span className="block text-[13px] text-ink-1">{r.name}</span><span className="text-[11.5px] text-ink-3">{LEVEL_LABEL[r.level] ?? r.level}</span></span>
                     <ArrowRight size={14} className="text-ink-3" aria-hidden />
                   </Link>

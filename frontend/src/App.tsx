@@ -6,6 +6,7 @@ import { AppShell, PageFallback } from '@/components/layout/AppShell'
 const Landing = lazy(() => import('@/pages/Landing'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Explore = lazy(() => import('@/pages/Explore'))
+const RegionDashboard = lazy(() => import('@/pages/RegionDashboard'))
 const Datasets = lazy(() => import('@/pages/Datasets'))
 const DatasetDetails = lazy(() => import('@/pages/DatasetDetails'))
 const Compare = lazy(() => import('@/pages/Compare'))
@@ -23,6 +24,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/explore" element={<Explore />} />
+          <Route path="/regions/:id" element={<RegionDashboard />} />
           <Route path="/datasets" element={<Datasets />} />
           <Route path="/datasets/:id" element={<DatasetDetails />} />
           <Route path="/compare" element={<Compare />} />

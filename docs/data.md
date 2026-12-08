@@ -11,6 +11,10 @@ Every source below was checked for accessibility and terms on **5 December 2026*
 | Census 2011 Table A-01 | Office of the Registrar General & Census Commissioner | Public XLSX from the NADA catalogue (id 42526) | Government of India open data, attribution required | India, 35 states/UTs, 640 districts (2011 boundaries) | Static (decennial) |
 | Administrative boundaries | DataMeet (states), Pathways Data / LGD (districts), via geoBoundaries gbOpen | Public API | CC BY 2.5 IN (states), ODbL 1.0 (districts) | 36 states/UTs, 735 districts (2021) | Static |
 
+| Base map (water, roads, towns) | OpenStreetMap contributors via OpenMapTiles / OpenFreeMap | Public vector tiles, no key | OSM data ODbL; OpenMapTiles schema BSD-3 / design CC BY 4.0. Attribution shown on the map | Weekly (upstream) |
+
+The base map draws no borders and no country or state names. See [ADR 0005](adr/0005-basemap-without-borders.md).
+
 ## Sources documented but not integrated
 
 | Source | Status | Why |
@@ -52,6 +56,11 @@ Rule-based, in `backend/app/services/insights.py`. Each rule states its method a
 | AQI hotspots | ≥20 cities reporting at the latest hour | Ranking of city station-means |
 | AQI 24 h change | ≥18 hourly snapshots in each 24 h window | Change ≥50 points and ≥25% |
 | Census rankings | Mapped districts/states | Densest districts; urbanisation range |
+
+### Map values
+* Every shaded map carries a `value_type`. `station_mean` is the mean of the CPCB stations inside a region at one hour. It describes those stations, not every location in the region, so it is drawn more lightly than measured station points, and regions without a station are hatched as "no data". `gridded_area_mean` is the area mean of IMD gridded cells. `census_enumeration` is a Census 2011 count.
+* Nothing is interpolated in space or time. The timeline lists only stored periods. A requested date resolves to the latest stored period at or before it, and to nothing if no such period exists.
+* Legend classes are quantiles of the selected period's values. AQI uses the CPCB category bands.
 
 ## Manual CSV import
 Administrators can upload a UTF-8 CSV (≤10 MB) with `region_id` or `region_name` (+ optional `state`), `period` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`) and `value`, plus provenance metadata (title, provider, source URL, licence). Rows with unknown regions, invalid periods or non-numeric values are rejected and reported. The dataset is labelled "user-imported".

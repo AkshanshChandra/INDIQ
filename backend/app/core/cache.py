@@ -17,6 +17,7 @@ log = get_logger(__name__)
 class Cache:
     def __init__(self, url: str | None) -> None:
         self._local: dict[str, tuple[float, str]] = {}
+        self._bytes: dict[str, tuple[float, bytes]] = {}
         self._redis = None
         if url:
             try:
@@ -56,6 +57,27 @@ class Cache:
             self._local.clear()
         self._local[key] = (time.monotonic() + ttl, raw)
 
+    def get_bytes(self, key: str) -> bytes | None:
+        """Binary values (vector tiles). Stored raw in Redis, or in the local dict."""
+        try:
+            if self._redis:
+                return self._redis.get(key)
+        except Exception:  # pragma: no cover
+            return None
+        hit = self._bytes.get(key)
+        return hit[1] if hit and hit[0] > time.monotonic() else None
+
+    def set_bytes(self, key: str, value: bytes, ttl: int) -> None:
+        try:
+            if self._redis:
+                self._redis.setex(key, ttl, value)
+                return
+        except Exception:  # pragma: no cover
+            pass
+        if len(self._bytes) > 4000:
+            self._bytes.clear()
+        self._bytes[key] = (time.monotonic() + ttl, value)
+
     def incr_window(self, key: str, window: int) -> int:
         """Increment a fixed-window counter (used by the rate limiter)."""
         try:
@@ -81,8 +103,9 @@ class Cache:
                     self._redis.delete(k)
         except Exception:  # pragma: no cover
             pass
-        for k in [k for k in self._local if k.startswith(prefix)]:
-            del self._local[k]
+        for store in (self._local, self._bytes):
+            for k in [k for k in store if k.startswith(prefix)]:
+                del store[k]
 
     def cached(self, key: str, ttl: int, fn: Callable[[], Any]) -> Any:
         hit = self.get(key)

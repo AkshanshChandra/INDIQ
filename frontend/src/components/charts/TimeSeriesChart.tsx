@@ -6,7 +6,11 @@ import { formatNumber, formatPeriod } from '@/utils/format'
 export interface TSSeries { key: string; label: string; colorIndex: number; points: { t: string; value: number | null; n?: number | null }[] }
 
 /** Multi-series line chart on ONE y-axis. Callers must only pass series with the same unit. */
-export function TimeSeriesChart({ series, unit, granularity, reference }: { series: TSSeries[]; unit: string; granularity: string; reference?: { value: number; label: string } }) {
+export function TimeSeriesChart({ series, unit, granularity, reference, markT }: {
+  series: TSSeries[]; unit: string; granularity: string; reference?: { value: number; label: string }
+  /** Highlight one period (e.g. the period shown on the map) with a vertical rule. */
+  markT?: string | null
+}) {
   const c = useThemeColors()
   const byT = new Map<string, Record<string, number | string | null>>()
   for (const s of series) for (const p of s.points) {
@@ -25,6 +29,7 @@ export function TimeSeriesChart({ series, unit, granularity, reference }: { seri
           tick={{ fill: c.text3, fontSize: 11 }} axisLine={{ stroke: c.border }} tickLine={false} minTickGap={28} />
         <YAxis tick={{ fill: c.text3, fontSize: 11, fontFamily: 'IBM Plex Mono' }} axisLine={false} tickLine={false} width={52}
           tickFormatter={(v) => formatNumber(v, { notation: Math.abs(v) >= 1e5 ? 'compact' : 'standard' })} />
+        {markT && data.some((d) => d.t === markT) && <ReferenceLine x={markT} stroke={c.series[0]} strokeOpacity={0.55} strokeDasharray="3 3" ifOverflow="extendDomain" />}
         {reference && <ReferenceLine y={reference.value} stroke={c.text3} strokeDasharray="4 4" label={{ value: reference.label, fill: c.text3, fontSize: 10.5, position: 'insideTopLeft' }} />}
         <Tooltip cursor={{ stroke: c.text3, strokeWidth: 1 }}
           content={({ active, payload, label }) => active && payload?.length ? (

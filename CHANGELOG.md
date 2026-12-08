@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+### Added
+- Geographic API under `/api/v1/geo`: `states`, `districts` (bounding box, state and id filters, pagination, simplified/full/point geometry), `boundaries/{region_id}` (full resolution with provenance), `indicators` (mappable layers and their real temporal coverage; layers without data are reported as unavailable), `choropleth` (date resolves to the latest stored period at or before it, plus period range, state and bounding-box filters, legend classes, statistics and an explicit `value_type`), `observations` (station readings at a snapshot, by bounding box, state or district), and PostGIS-generated vector tiles.
+- Map: a border-free OpenStreetMap base map (ADR 0005), state and district labels, vector-tile boundaries, a layer panel (shading by air quality, rainfall or population; independent toggles for stations, state and district boundaries, labels and the base map), clustered stations, hatched no-data regions, a legend with class ranges and value semantics, a timeline over stored periods with a date range, fullscreen, and loading and error states.
+- Region drawer: identification, the map value with its meaning, a trend chart over the selected range with the current period marked, and boundary provenance.
+- Region dashboard page (`/regions/:id`) and global filters: the focused region and date range are shared by the map, the overview and region dashboards.
+### Changed
+- Station values are drawn more lightly than measured points when shown as regional means; the station heatmap was removed because it implied measurements where there are none.
+- `map_values` no longer falls back to the latest period when an explicit date has no data.
+
 ## [0.1.0] - 2026-12-05
 ### Added
 - PostgreSQL + PostGIS schema with Alembic migrations: regions, boundaries, monitoring stations, datasets, versions, indicators, records, ingestion jobs/logs, insights, users, API keys, saved comparisons/views.

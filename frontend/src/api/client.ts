@@ -1,5 +1,5 @@
 import type {
-  CompareResult, DatasetDetail, DatasetSummary, DataRecord, Health, Indicator, Insight, Job, JobDetail, MapValues, Overview, Page,
+  BoundaryFeature, Choropleth, CompareResult, DatasetDetail, GeoIndicators, ObservationCollection, RegionLabelCollection, DatasetSummary, DataRecord, Health, Indicator, Insight, Job, JobDetail, MapValues, Overview, Page,
   Region, RegionDetail, RegionIndicator, SearchResult, Series, Source, StationCollection, Version,
 } from '@/types/api'
 
@@ -74,5 +74,22 @@ export const api = {
   saveComparison: (body: { title: string; region_ids: string[]; indicator_ids: string[]; config?: Record<string, unknown> }) =>
     request<{ slug: string }>('/comparisons', undefined, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
   loadComparison: (slug: string) => request<{ slug: string; title: string; region_ids: string[]; indicator_ids: string[]; config: Record<string, unknown> }>(`/comparisons/${slug}`),
+  geoIndicators: () => request<GeoIndicators>('/geo/indicators'),
+  choropleth: (p: { indicator: string; level: string; date?: string | null; start?: string | null; end?: string | null; state?: string; bbox?: string }) =>
+    request<Choropleth>('/geo/choropleth', p),
+  observations: (p: { indicator?: string; date?: string | null; bbox?: string | null; page_size?: number }) => request<ObservationCollection>('/geo/observations', p),
+  boundary: (id: string) => request<BoundaryFeature>(`/geo/boundaries/${encodeURIComponent(id)}`),
+  /** Label points for every state or district, following pagination. */
+  regionLabels: async (level: 'state' | 'district') => {
+    const path = `/geo/${level === 'state' ? 'states' : 'districts'}`
+    const first = await request<RegionLabelCollection>(path, { geometry: 'point', page_size: 500, page: 1 })
+    const features = [...first.features]
+    for (let page = 2; features.length < first.total && page <= 10; page++) {
+      features.push(...(await request<RegionLabelCollection>(path, { geometry: 'point', page_size: 500, page })).features)
+    }
+    return { ...first, features }
+  },
+  /** Absolute URL template for MapLibre (it cannot resolve relative tile URLs inside its worker). */
+  tileUrl: (level: 'state' | 'district') => new URL(`${API_BASE}/geo/tiles/${level}/{z}/{x}/{y}.pbf`, window.location.origin).href.replace(/%7B/g, '{').replace(/%7D/g, '}'),
   exportUrl: (format: 'csv' | 'json', params: Params) => buildUrl(`/export/${format}`, params),
 }

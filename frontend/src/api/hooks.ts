@@ -43,3 +43,20 @@ export const useInsights = (params: Record<string, any>) =>
   useQuery({ queryKey: ['insights', params], queryFn: () => api.insights(params), placeholderData: keepPreviousData, staleTime: MIN })
 export const useInsight = (id?: string) => useQuery({ queryKey: ['insight', id], queryFn: () => api.insight(id!), enabled: !!id })
 export const useJobs = (limit = 20) => useQuery({ queryKey: ['jobs', limit], queryFn: () => api.jobs(limit), staleTime: MIN, refetchInterval: 2 * MIN })
+
+// ---------------------------------------------------------------- geo
+export const useGeoIndicators = () => useQuery({ queryKey: ['geo-indicators'], queryFn: api.geoIndicators, staleTime: 5 * MIN })
+export const useChoropleth = (p: { indicator: string; level: string; date?: string | null }, enabled = true) =>
+  useQuery({ queryKey: ['choropleth', p], queryFn: () => api.choropleth(p), enabled: enabled && !!p.indicator, placeholderData: keepPreviousData, staleTime: MIN })
+export const useObservations = (p: { indicator: string; date?: string | null; bbox?: string | null }, enabled = true) =>
+  useQuery({ queryKey: ['observations', p], queryFn: () => api.observations({ ...p, page_size: 2000 }), enabled, placeholderData: keepPreviousData, staleTime: 2 * MIN })
+export const useBoundary = (id?: string | null) =>
+  useQuery({ queryKey: ['boundary', id], queryFn: () => api.boundary(id!), enabled: !!id, staleTime: Infinity, retry: false })
+/** District labels are only needed once the user zooms in, so they load lazily. */
+export const useRegionLabels = (level: 'state' | 'district', enabled = true) =>
+  useQuery({ queryKey: ['region-labels', level], queryFn: () => api.regionLabels(level), enabled, staleTime: Infinity, gcTime: Infinity })
+export const useSeriesRange = (id?: string | null, indicator?: string | null, start?: string | null, end?: string | null) =>
+  useQuery({ queryKey: ['series', id, indicator, start, end], queryFn: () => api.series(id!, indicator!, start ?? undefined, end ?? undefined),
+    enabled: !!id && !!indicator, placeholderData: keepPreviousData, staleTime: 5 * MIN })
+export const useRegionChildren = (id?: string | null, level?: string) =>
+  useQuery({ queryKey: ['region-children', id, level], queryFn: () => api.regionChildren(id!, level), enabled: !!id, staleTime: 30 * MIN })

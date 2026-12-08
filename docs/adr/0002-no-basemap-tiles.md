@@ -1,6 +1,6 @@
 # ADR 0002: Render maps from sourced boundaries without third-party basemap tiles
 
-**Status:** accepted
+**Status:** superseded in part by [ADR 0005](0005-basemap-without-borders.md) (a border-free base map and region labels are now drawn)
 
 International basemap providers depict India's external boundaries in ways that differ from India's official position, and displaying such maps can be legally problematic in India. They also add an external runtime dependency and API keys.
 

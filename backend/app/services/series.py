@@ -109,9 +109,10 @@ def map_periods(db: Session, ind: Indicator, level: str) -> list[datetime]:
         """), {"i": ind.id, "lvl": level}))
 
 
-def map_values(db: Session, ind: Indicator, level: str, period: datetime | None) -> dict:
+def map_values(db: Session, ind: Indicator, level: str, period: datetime | None, latest_if_none: bool = True) -> dict:
+    """Values per region for one period. With latest_if_none=False a missing period yields an empty map, never another period."""
     periods = map_periods(db, ind, level)
-    if period is None and periods:
+    if period is None and periods and latest_if_none:
         period = periods[0]
     values: dict[str, float] = {}
     counts: dict[str, int] = {}

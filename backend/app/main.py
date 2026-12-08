@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api.v1 import datasets, explore, export, ingestion, insights, regions, system
+from app.api.v1 import datasets, explore, export, geo, ingestion, insights, regions, system
 from app.core.cache import get_cache
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
@@ -38,6 +38,8 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_me
                    max_age=600)
 
 RATE_EXEMPT = ("/api/v1/health",)
+# Vector tiles are cached, bounded (one tile pyramid of 771 polygons) and requested in bursts while panning.
+RATE_EXEMPT_PREFIXES = ("/api/v1/geo/tiles/",)
 
 
 @app.middleware("http")
@@ -46,7 +48,8 @@ async def platform_middleware(request: Request, call_next):  # noqa: ANN001, ANN
     structlog.contextvars.bind_contextvars(request_id=request_id)
     start = time.perf_counter()
     limit = settings.rate_limit_per_minute
-    if limit and request.url.path.startswith("/api/") and request.url.path not in RATE_EXEMPT:
+    if limit and request.url.path.startswith("/api/") and request.url.path not in RATE_EXEMPT \
+            and not request.url.path.startswith(RATE_EXEMPT_PREFIXES):
         client = request.client.host if request.client else "unknown"
         window = int(time.time() // 60)
         count = get_cache().incr_window(f"rl:{client}:{window}", 60)
@@ -87,5 +90,5 @@ async def unhandled(_: Request, exc: Exception) -> JSONResponse:
     return JSONResponse({"error": {"code": "internal_error", "message": "Something went wrong on our side."}}, status_code=500)
 
 
-for module in (system, regions, datasets, explore, insights, ingestion, export):
+for module in (system, regions, geo, datasets, explore, insights, ingestion, export):
     app.include_router(module.router, prefix="/api/v1")

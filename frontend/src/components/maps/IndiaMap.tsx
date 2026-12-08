@@ -1,233 +1,334 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 
-import { Maximize2, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react'
+import { AlertTriangle, Maximize2, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react'
 import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import type { ExpressionSpecification, GeoJSONSource, Map as MLMap, MapLayerMouseEvent, MapMouseEvent } from 'maplibre-gl'
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
+import type { GeoJSONSource, Map as MLMap, MapGeoJSONFeature, MapMouseEvent } from 'maplibre-gl'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from 'react'
 
+import { api } from '@/api/client'
 import { useTheme } from '@/contexts/ThemeContext'
-import type { StationCollection } from '@/types/api'
-import { AQI_CATEGORIES, cssVar } from '@/utils/colors'
+import type { BoundaryFeature, ObservationCollection, ObservationProps, RegionLabelCollection } from '@/types/api'
+
+import { buildStyle, HAS_BASEMAP, hatchImage, INDIA_BOUNDS, LAYER_GROUPS, PALETTES, SOURCE_LAYER, themePaint } from './mapStyle'
 
 maplibregl.setWorkerUrl(workerUrl)
 
-export const INDIA_BOUNDS: [[number, number], [number, number]] = [[67.5, 6.0], [98.5, 37.6]]
-const ATTRIBUTION = 'Boundaries: <a href="https://datameet.org" target="_blank" rel="noreferrer">DataMeet</a> (CC BY 2.5 IN), Pathways/LGD (ODbL) via <a href="https://www.geoboundaries.org" target="_blank" rel="noreferrer">geoBoundaries</a> · For visualisation only'
+export type Level = 'state' | 'district'
+export type HoverInfo =
+  | { kind: 'region'; id: string; name: string; x: number; y: number }
+  | { kind: 'station'; props: ObservationProps; x: number; y: number }
+  | { kind: 'cluster'; count: number; max: number | null; mean: number | null; reporting: number; x: number; y: number }
 
-export interface IndiaMapHandle { flyToRegion: (id: string) => boolean; flyToPoint: (lon: number, lat: number, zoom?: number) => void; reset: () => void }
+export interface Viewport { bbox: [number, number, number, number]; zoom: number }
+export interface IndiaMapHandle {
+  fitBbox: (bbox: number[], opts?: { maxZoom?: number }) => void
+  flyToPoint: (lon: number, lat: number, zoom?: number) => void
+  reset: () => void
+}
 
 interface Props {
-  geojson?: GeoJSON.FeatureCollection
-  colorFor: (id: string) => string | null
-  colorKey: string // changes when colours change, to trigger repaint
+  level: Level
+  /** Visible toggles: base, states, districts, labels, fill, stations */
+  layers: Set<string>
+  /** Region id -> fill colour for the active level. Regions absent from the map are hatched as "no data" when shading is on. */
+  colors: Map<string, string> | null
   selectedId?: string | null
+  selectedBoundary?: BoundaryFeature | null
+  stations?: ObservationCollection
+  labels?: RegionLabelCollection[]
+  renderTooltip?: (h: HoverInfo) => ReactNode
   onSelect?: (id: string | null, name?: string) => void
-  renderTooltip?: (id: string, name: string) => ReactNode
-  stations?: StationCollection
-  showStations?: boolean
-  showHeatmap?: boolean
-  showFill?: boolean
-  onStationClick?: (props: Record<string, unknown>) => void
-  interactive?: boolean
-  leftInset?: number
+  onStationClick?: (p: ObservationProps) => void
+  onViewportChange?: (v: Viewport) => void
+  fullscreenTarget?: RefObject<HTMLElement | null>
+  /** Space taken by floating panels on wide screens, so fits keep the region visible. */
+  insets?: { left: number; right: number }
+  loading?: boolean
+  /** Opacity of shaded regions. Aggregates of point measurements use a lighter fill so measured points stand out. */
+  fillOpacity?: number
   className?: string
   ariaLabel: string
 }
 
-function bboxOf(geom: GeoJSON.Geometry): [[number, number], [number, number]] {
-  let minX = 180, minY = 90, maxX = -180, maxY = -90
-  const walk = (c: unknown): void => {
-    if (Array.isArray(c) && typeof c[0] === 'number') {
-      const [x, y] = c as number[]
-      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y)
-    } else if (Array.isArray(c)) c.forEach(walk)
-  }
-  walk((geom as GeoJSON.Polygon).coordinates)
-  return [[minX, minY], [maxX, maxY]]
-}
-
-const aqiColorExpr = (): ExpressionSpecification => [
-  'step', ['coalesce', ['get', 'value'], -1], cssVar('--text-3') || '#7a89a3',
-  0, AQI_CATEGORIES[0].color, 51, AQI_CATEGORIES[1].color, 101, AQI_CATEGORIES[2].color,
-  201, AQI_CATEGORIES[3].color, 301, AQI_CATEGORIES[4].color, 401, AQI_CATEGORIES[5].color,
-]
+const reduceMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+const sourceOf = (level: Level) => (level === 'state' ? 'states' : 'districts')
 
 export const IndiaMap = forwardRef<IndiaMapHandle, Props>(function IndiaMap(props, ref) {
-  const { geojson, colorFor, colorKey, selectedId, onSelect, renderTooltip, stations, showStations = false, showHeatmap = false, showFill = true,
-    onStationClick, interactive = true, leftInset = 0, className, ariaLabel } = props
+  const { level, layers, colors, selectedId, selectedBoundary, stations, labels, renderTooltip, onSelect, onStationClick, onViewportChange,
+    fullscreenTarget, insets = { left: 0, right: 0 }, loading, fillOpacity = 0.88, className, ariaLabel } = props
   const container = useRef<HTMLDivElement>(null)
   const wrapper = useRef<HTMLDivElement>(null)
   const map = useRef<MLMap | null>(null)
   const [ready, setReady] = useState(false)
-  const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number } | null>(null)
+  const [firstPaint, setFirstPaint] = useState(false)
+  const [fatal, setFatal] = useState<string | null>(null)
+  const [basemapDown, setBasemapDown] = useState(false)
+  const [boundaryError, setBoundaryError] = useState(false)
+  const [hover, setHover] = useState<HoverInfo | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const { theme } = useTheme()
-  const hoverId = useRef<string | null>(null)
-  const cb = useRef({ onSelect, onStationClick })
-  cb.current = { onSelect, onStationClick }
+  const hoverRef = useRef<{ source: string; id: string } | null>(null)
+  const painted = useRef<{ source: string; ids: string[] }>({ source: 'states', ids: [] })
+  const live = useRef({ level, onSelect, onStationClick, onViewportChange, insets })
+  live.current = { level, onSelect, onStationClick, onViewportChange, insets }
 
-  // ---- init once
+  const padding = (base: number) => {
+    const wide = (container.current?.clientWidth ?? 0) > 900
+    const { left, right } = live.current.insets
+    // Phones: legend and timeline sit over the bottom of the map.
+    const narrow = (container.current?.clientWidth ?? 1000) < 768 && live.current.insets.left > 0
+    return { top: base, bottom: base + (wide ? 40 : narrow ? 190 : 0), left: wide && left ? left + base : base, right: wide && right ? right + base : base }
+  }
+
+  // ---------------------------------------------------------------- create once
   useEffect(() => {
     if (!container.current) return
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const m = new maplibregl.Map({
-      container: container.current,
-      style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': cssVar('--map-water') || '#070b14' } }] },
-      bounds: INDIA_BOUNDS,
-      fitBoundsOptions: { padding: { top: 16, bottom: 16, right: 16, left: container.current.clientWidth > 900 ? leftInset || 16 : 16 } },
-      attributionControl: false,
-      interactive,
-      dragRotate: false,
-      pitchWithRotate: false,
-      maxBounds: [[55, -2], [110, 45]],
-      fadeDuration: reduce ? 0 : 200,
-    })
+    let m: MLMap
+    try {
+      m = new maplibregl.Map({
+        container: container.current,
+        style: buildStyle(theme, { state: api.tileUrl('state'), district: api.tileUrl('district') }, reduceMotion()),
+        bounds: INDIA_BOUNDS,
+        fitBoundsOptions: { padding: padding(16) },
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        maxBounds: [[45, -8], [120, 48]],
+        minZoom: 2.5,
+        maxZoom: 13,
+        fadeDuration: reduceMotion() ? 0 : 200,
+      })
+    } catch {
+      setFatal('This browser cannot draw the interactive map (WebGL is unavailable or disabled).')
+      return
+    }
     m.touchZoomRotate.disableRotation()
-    m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }), 'bottom-right')
+    m.keyboard.disableRotation()
+    m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
+    m.addControl(new maplibregl.ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-right')
     m.on('load', () => {
-      m.addSource('regions', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'id' })
-      m.addSource('stations', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-      m.addLayer({ id: 'region-fill', type: 'fill', source: 'regions', paint: { 'fill-color': ['coalesce', ['feature-state', 'color'], cssVar('--map-land')], 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.92] } })
-      m.addLayer({ id: 'region-line', type: 'line', source: 'regions', paint: { 'line-color': cssVar('--map-line'), 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.4, 7, 1] } })
-      m.addLayer({ id: 'region-hover', type: 'line', source: 'regions', paint: { 'line-color': cssVar('--text-1'), 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 1.4, 0], 'line-opacity': 0.8 } })
-      m.addLayer({ id: 'region-selected', type: 'line', source: 'regions', filter: ['==', ['get', 'id'], ''], paint: { 'line-color': cssVar('--accent'), 'line-width': 2.4 } })
-      m.addLayer({ id: 'station-heat', type: 'heatmap', source: 'stations', layout: { visibility: 'none' }, paint: {
-        'heatmap-weight': ['interpolate', ['linear'], ['coalesce', ['get', 'value'], 0], 0, 0, 100, 0.25, 300, 0.8, 450, 1],
-        'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 3, 0.6, 8, 1.6],
-        'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 3, 14, 8, 36],
-        'heatmap-opacity': 0.75,
-        'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 0.2, '#a3c853', 0.4, '#f2c94c', 0.6, '#f2994a', 0.8, '#eb5757', 1, '#a8323e'],
-      } })
-      m.addLayer({ id: 'station-dots', type: 'circle', source: 'stations', layout: { visibility: 'none' }, paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 2.6, 6, 4.5, 10, 7],
-        'circle-color': aqiColorExpr(),
-        'circle-stroke-color': cssVar('--surface-1'), 'circle-stroke-width': 1,
-      } })
+      m.addImage('hatch', hatchImage(PALETTES[theme].noData, window.devicePixelRatio > 1 ? 2 : 1), { pixelRatio: window.devicePixelRatio > 1 ? 2 : 1 })
       setReady(true)
+      m.once('idle', () => setFirstPaint(true))
+      // Keep the credits one tap away on small maps instead of covering them (still shown in full on wide maps).
+      if ((container.current?.clientWidth ?? 0) < 640) container.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
     })
-    const onMove = (e: MapLayerMouseEvent) => {
-      const f = e.features?.[0]
-      const id = (f?.properties?.id as string) ?? null
-      if (hoverId.current && hoverId.current !== id) m.setFeatureState({ source: 'regions', id: hoverId.current }, { hover: false })
-      if (id) {
-        m.setFeatureState({ source: 'regions', id }, { hover: true })
-        setHover({ id, name: String(f?.properties?.name ?? id), x: e.point.x, y: e.point.y })
+    m.on('error', (e) => {
+      const sid = (e as unknown as { sourceId?: string }).sourceId
+      if (sid === 'basemap') setBasemapDown(true)
+      else if (sid === 'states' || sid === 'districts') setBoundaryError(true)
+    })
+
+    const setHoverState = (next: { source: string; id: string } | null) => {
+      const prev = hoverRef.current
+      if (prev && (prev.id !== next?.id || prev.source !== next?.source)) m.setFeatureState({ source: prev.source, sourceLayer: SOURCE_LAYER, id: prev.id }, { hover: false })
+      if (next) m.setFeatureState({ source: next.source, sourceLayer: SOURCE_LAYER, id: next.id }, { hover: true })
+      hoverRef.current = next
+    }
+    const hitLayers = () => ['station-point', 'station-cluster', live.current.level === 'state' ? 'state-fill' : 'district-fill', live.current.level === 'state' ? 'india-land' : 'district-nodata']
+      .filter((id) => m.getLayer(id) && (id === 'india-land' || m.getLayoutProperty(id, 'visibility') !== 'none'))
+    const topFeature = (e: MapMouseEvent): MapGeoJSONFeature | undefined => m.queryRenderedFeatures(e.point, { layers: hitLayers() })[0]
+
+    m.on('mousemove', (e) => {
+      const f = topFeature(e)
+      const { x, y } = e.point
+      if (!f) { setHoverState(null); m.setFilter('station-hover', ['==', ['get', 'id'], -1]); setHover(null); m.getCanvas().style.cursor = ''; return }
+      m.getCanvas().style.cursor = 'pointer'
+      if (f.layer.id === 'station-point') {
+        setHoverState(null)
+        m.setFilter('station-hover', ['==', ['get', 'id'], Number(f.properties.id)])
+        setHover({ kind: 'station', props: f.properties as unknown as ObservationProps, x, y })
+      } else if (f.layer.id === 'station-cluster') {
+        setHoverState(null)
+        const n = Number(f.properties.n) || 0
+        setHover({ kind: 'cluster', count: Number(f.properties.point_count), max: Number(f.properties.max) >= 0 ? Number(f.properties.max) : null,
+          mean: n ? Number(f.properties.sum) / n : null, reporting: n, x, y })
+      } else {
+        m.setFilter('station-hover', ['==', ['get', 'id'], -1])
+        const id = String(f.properties.id)
+        setHoverState({ source: sourceOf(live.current.level), id })
+        setHover({ kind: 'region', id, name: String(f.properties.name ?? id), x, y })
       }
-      hoverId.current = id
-      m.getCanvas().style.cursor = id ? 'pointer' : ''
-    }
-    const onLeave = () => {
-      if (hoverId.current) m.setFeatureState({ source: 'regions', id: hoverId.current }, { hover: false })
-      hoverId.current = null
-      setHover(null)
-      m.getCanvas().style.cursor = ''
-    }
-    m.on('mousemove', 'region-fill', onMove)
-    m.on('mouseleave', 'region-fill', onLeave)
-    m.on('click', (e: MapMouseEvent) => {
-      const st = m.getLayer('station-dots') && m.getLayoutProperty('station-dots', 'visibility') === 'visible'
-        ? m.queryRenderedFeatures(e.point, { layers: ['station-dots'] })[0] : undefined
-      if (st && cb.current.onStationClick) { cb.current.onStationClick(st.properties as Record<string, unknown>); return }
-      const f = m.queryRenderedFeatures(e.point, { layers: ['region-fill'] })[0]
-      cb.current.onSelect?.(f ? String(f.properties?.id) : null, f ? String(f.properties?.name) : undefined)
     })
+    m.getCanvas().addEventListener('mouseleave', () => { setHoverState(null); setHover(null) })
+    m.on('click', async (e) => {
+      const f = topFeature(e)
+      if (f?.layer.id === 'station-point') { live.current.onStationClick?.(f.properties as unknown as ObservationProps); return }
+      if (f?.layer.id === 'station-cluster') {
+        const zoom = await (m.getSource('stations') as GeoJSONSource).getClusterExpansionZoom(Number(f.properties.cluster_id))
+        m.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: zoom + 0.2, duration: reduceMotion() ? 0 : 500 })
+        return
+      }
+      live.current.onSelect?.(f ? String(f.properties.id) : null, f ? String(f.properties.name) : undefined)
+    })
+    const emitViewport = () => {
+      const b = m.getBounds()
+      live.current.onViewportChange?.({ bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom: m.getZoom() })
+    }
+    m.on('moveend', emitViewport)
+    m.on('load', emitViewport)
+
     map.current = m
     if (import.meta.env.DEV) (window as unknown as { __cpMap?: MLMap }).__cpMap = m
     const ro = new ResizeObserver(() => m.resize())
     ro.observe(container.current)
     return () => { ro.disconnect(); m.remove(); map.current = null }
-    // The map is created once; leftInset only shapes the initial fit (later fits read it via sidePadding).
+    // Created once; theme and data are applied by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive])
+  }, [])
 
-  // ---- data
+  // ---------------------------------------------------------------- visibility of layer groups
   useEffect(() => {
-    if (!ready || !geojson) return
-    ;(map.current!.getSource('regions') as GeoJSONSource).setData(geojson)
-  }, [ready, geojson])
-
-  useEffect(() => {
-    if (!ready || !geojson) return
+    if (!ready) return
     const m = map.current!
-    for (const f of geojson.features) {
-      const id = String(f.properties?.id)
-      m.setFeatureState({ source: 'regions', id }, { color: showFill ? colorFor(id) : null })
+    const vis = (id: string, on: boolean) => m.getLayer(id) && m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
+    for (const [group, ids] of Object.entries(LAYER_GROUPS)) for (const id of ids) vis(id, layers.has(group))
+    const shading = layers.has('fill') && !!colors
+    vis('state-fill', shading && level === 'state'); vis('state-nodata', shading && level === 'state')
+    vis('district-fill', shading && level === 'district'); vis('district-nodata', shading && level === 'district')
+    vis('state-hover', level === 'state'); vis('district-hover', level === 'district')
+    // Without shading, district hit-testing still needs a (transparent) district fill.
+    if (!shading && level === 'district') { vis('district-nodata', true); m.setPaintProperty('district-nodata', 'fill-opacity', 0) }
+    else m.setPaintProperty('district-nodata', 'fill-opacity', ['case', ['!=', ['feature-state', 'color'], null], 0, 0.55])
+    // When stations sit on top of shading, recede the shading a little.
+    const fo = layers.has('stations') ? Math.min(fillOpacity, 0.72) : fillOpacity
+    for (const id of ['state-fill', 'district-fill']) m.setPaintProperty(id, 'fill-opacity', ['case', ['!=', ['feature-state', 'color'], null], ['case', ['boolean', ['feature-state', 'hover'], false], 1, fo], 0])
+  }, [ready, layers, level, colors, fillOpacity])
+
+  // ---------------------------------------------------------------- choropleth colours (feature state)
+  useEffect(() => {
+    if (!ready) return
+    const m = map.current!
+    const source = sourceOf(level)
+    const prev = painted.current
+    for (const id of prev.ids) m.setFeatureState({ source: prev.source, sourceLayer: SOURCE_LAYER, id }, { color: null })
+    const ids: string[] = []
+    if (colors) for (const [id, color] of colors) { m.setFeatureState({ source, sourceLayer: SOURCE_LAYER, id }, { color }); ids.push(id) }
+    painted.current = { source, ids }
+  }, [ready, colors, level])
+
+  // ---------------------------------------------------------------- stations, labels, selection
+  useEffect(() => {
+    if (!ready) return
+    ;(map.current!.getSource('stations') as GeoJSONSource).setData((stations ?? empty) as GeoJSON.FeatureCollection)
+  }, [ready, stations])
+
+  useEffect(() => {
+    if (!ready) return
+    const features = (labels ?? []).flatMap((c) => c.features) as unknown as GeoJSON.Feature[]
+    ;(map.current!.getSource('labels') as GeoJSONSource).setData({ type: 'FeatureCollection', features })
+  }, [ready, labels])
+
+  useEffect(() => {
+    if (!ready) return
+    const show = selectedBoundary && selectedBoundary.id === selectedId
+    ;(map.current!.getSource('selected') as GeoJSONSource).setData(show ? (selectedBoundary as unknown as GeoJSON.Feature) : empty)
+  }, [ready, selectedBoundary, selectedId])
+
+  // ---------------------------------------------------------------- theme
+  useEffect(() => {
+    if (!ready) return
+    const m = map.current!
+    for (const [id, paint] of Object.entries(themePaint(PALETTES[theme]))) {
+      if (!m.getLayer(id)) continue
+      for (const [prop, value] of Object.entries(paint)) m.setPaintProperty(id, prop as never, value as never)
     }
-  }, [ready, geojson, colorKey, showFill, colorFor])
-
-  useEffect(() => {
-    if (!ready) return
-    const m = map.current!
-    ;(m.getSource('stations') as GeoJSONSource).setData((stations ?? { type: 'FeatureCollection', features: [] }) as GeoJSON.FeatureCollection)
-    m.setLayoutProperty('station-dots', 'visibility', showStations ? 'visible' : 'none')
-    m.setLayoutProperty('station-heat', 'visibility', showHeatmap ? 'visible' : 'none')
-    m.setPaintProperty('region-fill', 'fill-opacity', ['case', ['boolean', ['feature-state', 'hover'], false], 0.95, showStations || showHeatmap ? 0.55 : 0.92])
-  }, [ready, stations, showStations, showHeatmap])
-
-  useEffect(() => {
-    if (!ready) return
-    map.current!.setFilter('region-selected', ['==', ['get', 'id'], selectedId ?? ''])
-  }, [ready, selectedId])
-
-  // ---- theme repaint
-  useEffect(() => {
-    if (!ready) return
-    const m = map.current!
-    m.setPaintProperty('bg', 'background-color', cssVar('--map-water'))
-    m.setPaintProperty('region-fill', 'fill-color', ['coalesce', ['feature-state', 'color'], cssVar('--map-land')])
-    m.setPaintProperty('region-line', 'line-color', cssVar('--map-line'))
-    m.setPaintProperty('region-hover', 'line-color', cssVar('--text-1'))
-    m.setPaintProperty('region-selected', 'line-color', cssVar('--accent'))
-    m.setPaintProperty('station-dots', 'circle-stroke-color', cssVar('--surface-1'))
+    const ratio = window.devicePixelRatio > 1 ? 2 : 1
+    m.updateImage('hatch', hatchImage(PALETTES[theme].noData, ratio))
   }, [ready, theme])
 
-  // Leave room for the floating control panel on wide screens.
-  const sidePadding = (base: number, right: number) => {
-    const wide = (container.current?.clientWidth ?? 0) > 900
-    return { top: base, bottom: base, left: wide && leftInset ? leftInset : base, right: wide ? right : base }
-  }
-  const flyToRegion = (id: string) => {
-    const f = geojson?.features.find((x: GeoJSON.Feature) => String(x.properties?.id) === id)
-    if (f && map.current) map.current.fitBounds(bboxOf(f.geometry), { padding: sidePadding(60, 420), maxZoom: 6.5, duration: 700 })
-    return !!f
-  }
-  const flyToPoint = (lon: number, lat: number, zoom = 9) => map.current?.flyTo({ center: [lon, lat], zoom, duration: 700 })
-  const reset = () => map.current?.fitBounds(INDIA_BOUNDS, { padding: sidePadding(16, 16), duration: 600 })
-  useImperativeHandle(ref, () => ({ flyToRegion, flyToPoint, reset }))
+  // ---------------------------------------------------------------- camera
+  const duration = (ms: number) => (reduceMotion() ? 0 : ms)
+  useImperativeHandle(ref, () => ({
+    fitBbox: (b, opts) => map.current?.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: padding(48), maxZoom: opts?.maxZoom ?? 8.5, duration: duration(800) }),
+    flyToPoint: (lon, lat, zoom = 9) => map.current?.flyTo({ center: [lon, lat], zoom, duration: duration(800) }),
+    reset: () => map.current?.fitBounds(INDIA_BOUNDS, { padding: padding(16), duration: duration(700) }),
+  }))
 
+  // ---------------------------------------------------------------- fullscreen
   useEffect(() => {
-    const onFs = () => setFullscreen(document.fullscreenElement === wrapper.current)
+    const target = () => fullscreenTarget?.current ?? wrapper.current
+    const onFs = () => setFullscreen(!!document.fullscreenElement && document.fullscreenElement === target())
     document.addEventListener('fullscreenchange', onFs)
     return () => document.removeEventListener('fullscreenchange', onFs)
-  }, [])
+  }, [fullscreenTarget])
   const toggleFs = () => {
     if (document.fullscreenElement) document.exitFullscreen()
-    else wrapper.current?.requestFullscreen?.()
+    else (fullscreenTarget?.current ?? wrapper.current)?.requestFullscreen?.()
   }
+  const retryBoundaries = () => {
+    const m = map.current
+    if (!m) return
+    setBoundaryError(false)
+    for (const lvl of ['state', 'district'] as const) (m.getSource(sourceOf(lvl)) as maplibregl.VectorTileSource).setTiles([api.tileUrl(lvl)])
+  }
+
+  const canFs = typeof document !== 'undefined' && !!document.fullscreenEnabled
+  const tipLeft = hover ? Math.min(hover.x + 16, (container.current?.clientWidth ?? 400) - 280) : 0
+  const tipTop = hover ? Math.min(hover.y + 16, (container.current?.clientHeight ?? 400) - 150) : 0
 
   return (
     <div ref={wrapper} className={`overflow-hidden bg-bg ${className ?? 'relative'}`}>
-      <div ref={container} className="h-full w-full" role="application" aria-label={ariaLabel} />
-      {!ready && <div className="absolute inset-0 grid place-items-center"><div className="skeleton h-2/3 w-1/2 opacity-40" role="status" aria-label="Loading map" /></div>}
+      <div ref={container} className="h-full w-full" role="region" aria-label={ariaLabel} />
+
+      {fatal && (
+        <div className="absolute inset-0 grid place-items-center p-6">
+          <div className="panel max-w-sm p-5 text-center" role="alert">
+            <AlertTriangle className="mx-auto mb-2 text-warning" size={20} aria-hidden />
+            <p className="text-[13.5px] text-ink-1">{fatal}</p>
+            <p className="mt-1 text-[12px] text-ink-3">Every value is still available from the region pages and the API.</p>
+          </div>
+        </div>
+      )}
+
+      {!fatal && !firstPaint && (
+        <div className="pointer-events-none absolute inset-0 grid place-items-center" role="status" aria-label="Loading map">
+          <div className="flex flex-col items-center gap-3">
+            <svg viewBox="0 0 40 40" className="size-9 animate-spin text-accent motion-reduce:animate-none" aria-hidden>
+              <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
+              <path d="M20 4a16 16 0 0 1 16 16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            </svg>
+            <span className="text-[12px] text-ink-3">Loading boundaries…</span>
+          </div>
+        </div>
+      )}
+
+      {loading && firstPaint && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden" role="status" aria-label="Loading map data">
+          <div className="map-progress h-full w-1/3 bg-accent" />
+        </div>
+      )}
+
+      {(boundaryError || basemapDown) && (
+        <div className="absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface-1/95 px-3 py-1.5 text-[12px] text-ink-2 shadow-panel" role="status">
+          <AlertTriangle size={13} className="text-warning" aria-hidden />
+          {boundaryError ? <>Some boundary tiles failed to load. <button onClick={retryBoundaries} className="font-medium text-accent hover:underline">Retry</button></>
+            : <>Base map tiles are unavailable; showing boundaries and data only.</>}
+        </div>
+      )}
+
       {hover && renderTooltip && (
-        <div className="pointer-events-none absolute z-10 max-w-[260px] rounded-md border border-line-strong bg-surface-1 px-3 py-2 text-[12.5px] shadow-panel"
-          style={{ left: Math.min(hover.x + 14, (container.current?.clientWidth ?? 400) - 270), top: hover.y + 14 }}>
-          {renderTooltip(hover.id, hover.name)}
+        <div className="map-tooltip pointer-events-none absolute z-20 w-max max-w-[264px]" style={{ left: tipLeft, top: tipTop }}>
+          {renderTooltip(hover)}
         </div>
       )}
-      {interactive && (
-        <div className="absolute top-3 right-3 z-10 flex flex-col overflow-hidden rounded-md border border-line bg-surface-1/95 shadow-panel" data-print-hide>
-          {[
-            { label: 'Zoom in', icon: <Plus size={15} />, on: () => map.current?.zoomIn() },
-            { label: 'Zoom out', icon: <Minus size={15} />, on: () => map.current?.zoomOut() },
-            { label: 'Reset view to India', icon: <RotateCcw size={14} />, on: reset },
-            { label: fullscreen ? 'Exit fullscreen' : 'Fullscreen', icon: fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />, on: toggleFs },
-          ].map((b) => (
-            <button key={b.label} onClick={b.on} aria-label={b.label} title={b.label} className="grid size-9 place-items-center border-b border-line text-ink-2 last:border-0 hover:bg-surface-2 hover:text-ink-1">{b.icon}</button>
-          ))}
-        </div>
-      )}
+
+      <div className="absolute top-3 right-3 z-10 flex flex-col overflow-hidden rounded-lg border border-line bg-surface-1/90 shadow-panel backdrop-blur-md" data-print-hide>
+        {[
+          { label: 'Zoom in', icon: <Plus size={15} />, on: () => map.current?.zoomIn({ duration: duration(250) }) },
+          { label: 'Zoom out', icon: <Minus size={15} />, on: () => map.current?.zoomOut({ duration: duration(250) }) },
+          { label: 'Reset view to India', icon: <RotateCcw size={14} />, on: () => map.current?.fitBounds(INDIA_BOUNDS, { padding: padding(16), duration: duration(700) }) },
+          ...(canFs ? [{ label: fullscreen ? 'Exit fullscreen' : 'Fullscreen', icon: fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />, on: toggleFs }] : []),
+        ].map((b) => (
+          <button key={b.label} onClick={b.on} aria-label={b.label} title={b.label}
+            className="grid size-9 place-items-center border-b border-line text-ink-2 transition-colors last:border-0 hover:bg-surface-2 hover:text-ink-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+            {b.icon}
+          </button>
+        ))}
+      </div>
+      {!HAS_BASEMAP && <span className="sr-only">Base map disabled by configuration.</span>}
     </div>
   )
 })

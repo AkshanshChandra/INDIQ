@@ -200,3 +200,40 @@
   html, body { background: #fff !important; color: #000 !important; }
   .panel { box-shadow: none; border-color: #ccc; }
 }
+
+/* Map chrome */
+.maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--surface-1) 75%, transparent) !important;
+  border-color: var(--text-3) !important; color: var(--text-2) !important;
+  font: 500 10px/1.4 var(--font-mono) !important;
+}
+.map-tooltip {
+  background: color-mix(in srgb, var(--surface-1) 94%, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+  padding: 9px 12px 10px;
+  font-size: 12.5px;
+  animation: tooltip-in 120ms ease-out;
+}
+@keyframes tooltip-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.map-progress { animation: map-progress 1.1s ease-in-out infinite; }
+@keyframes map-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.glass {
+  background: color-mix(in srgb, var(--surface-1) 90%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+}
+.timeline-range { -webkit-appearance: none; appearance: none; background: transparent; height: 22px; }
+.timeline-range:focus-visible { outline: none; }
+.timeline-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--surface-3); }
+.timeline-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--surface-3); }
+.timeline-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--surface-1); box-shadow: 0 0 0 1px var(--accent);
+}
+.timeline-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface-1); }
+.timeline-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); }

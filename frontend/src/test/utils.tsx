@@ -4,6 +4,7 @@ import axe from 'axe-core'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 
+import { FiltersProvider } from '@/contexts/FiltersContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 
 export function renderWithProviders(ui: ReactElement, { route = '/' } = {}) {
@@ -11,7 +12,7 @@ export function renderWithProviders(ui: ReactElement, { route = '/' } = {}) {
   return render(
     <ThemeProvider>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[route]}><FiltersProvider>{ui}</FiltersProvider></MemoryRouter>
       </QueryClientProvider>
     </ThemeProvider>,
   )

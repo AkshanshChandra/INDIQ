@@ -213,6 +213,57 @@ class MapValuesOut(BaseModel):
     note: str | None
 
 
+class ChoroplethStats(BaseModel):
+    min: float | None
+    max: float | None
+    mean: float | None
+    count: int
+
+
+class ChoroplethOut(MapValuesOut):
+    """Map values plus what the numbers mean (value_type), how they are classed, and data-quality flags."""
+
+    requested_date: datetime | None = None
+    flags: dict[str, str] = {}
+    stats: ChoroplethStats
+    classification: Literal["quantile", "cpcb_categories"]
+    value_type: str
+    measurement: str
+
+
+class GeoIndicator(BaseModel):
+    id: str
+    name: str
+    short_name: str
+    unit: str
+    granularity: str
+    dataset_id: str
+    dataset_title: str
+    provider: str
+    license_name: str
+    levels: list[str]
+    has_points: bool
+    value_type: str
+    measurement: str
+    periods: int
+    first_period: datetime | None
+    last_period: datetime | None
+    observations: int
+    higher_is: str
+
+
+class GeoLayerGroup(BaseModel):
+    id: str
+    label: str
+    available: bool
+    reason: str | None = None
+    indicators: list[GeoIndicator]
+
+
+class GeoIndicatorsOut(BaseModel):
+    groups: list[GeoLayerGroup]
+
+
 class CompareSeries(BaseModel):
     region: RegionOut
     resolved_region_id: str | None
