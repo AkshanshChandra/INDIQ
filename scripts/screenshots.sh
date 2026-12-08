@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate README screenshots from a running CivicPulse (default: Vite dev server).
+# Regenerate README screenshots from a running INDIQ (default: Vite dev server).
 #   BASE=http://localhost:8080 ./scripts/screenshots.sh
 set -euo pipefail
 BASE="${BASE:-http://localhost:5173}"

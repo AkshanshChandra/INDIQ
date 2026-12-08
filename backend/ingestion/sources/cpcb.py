@@ -31,7 +31,7 @@ _IND_COMMON = {"dataset_id": DATASET_ID, "unit": "index", "comparability_key": "
 INDICATORS = [
     {**_IND_COMMON, "id": "aqi", "name": "Air Quality Index (CPCB NAQI)", "short_name": "AQI",
      "description": "Station Air Quality Index on CPCB's National AQI scale (0-500), as published in the CAAQMS feed.",
-     "methodology": "As published by CPCB. Regional values are CivicPulse means of station AQI values at the latest common hour; "
+     "methodology": "As published by CPCB. Regional values are INDIQ means of station AQI values at the latest common hour; "
                     "they are not official CPCB city AQI bulletins."},
     *[
         {**_IND_COMMON, "id": ind, "name": f"{pid.replace('OZONE', 'O₃')} sub-index", "short_name": pid.replace("OZONE", "O₃"),
@@ -61,7 +61,7 @@ class CpcbRealtimeAdapter(BaseAdapter):
         "description": (
             "Station-level National Air Quality Index (NAQI) values and pollutant sub-indices (PM2.5, PM10, NO₂, SO₂, CO, O₃, NH₃) "
             "from the Continuous Ambient Air Quality Monitoring Stations operated by CPCB and State Pollution Control Boards. "
-            "CivicPulse polls the public feed hourly, links each station to its district and state with a point-in-polygon join, "
+            "INDIQ polls the public feed hourly, links each station to its district and state with a point-in-polygon join, "
             "and keeps every snapshot so that history builds up over time."
         ),
         "category": "air-quality",
@@ -80,13 +80,13 @@ class CpcbRealtimeAdapter(BaseAdapter):
         "methodology": (
             "Each poll parses the feed with a hardened XML parser. Stations are matched to districts and states using PostGIS "
             "ST_Contains, falling back to the nearest polygon within ~10 km for coastal stations. 'NA' values are stored as missing. "
-            "Observations older than 24 hours at poll time are flagged as stale. City, district and state figures in CivicPulse are "
+            "Observations older than 24 hours at poll time are flagged as stale. City, district and state figures in INDIQ are "
             "arithmetic means of station AQI values and are labelled as such."
         ),
         "caveats": [
-            "The live feed only exposes the latest hour. History begins when CivicPulse starts polling.",
+            "The live feed only exposes the latest hour. History begins when INDIQ starts polling.",
             "Sub-indices are published values on the 0-500 NAQI scale. Raw concentrations are not republished because their units are undocumented in the feed.",
-            "Averages of station AQIs are CivicPulse calculations, not official CPCB city AQI bulletins.",
+            "Averages of station AQIs are INDIQ calculations, not official CPCB city AQI bulletins.",
         ],
         "schema_fields": [
             {"name": "station", "type": "string", "description": "CPCB station name (operator suffix included)"},

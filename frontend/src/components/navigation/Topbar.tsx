@@ -6,6 +6,7 @@ import { useDatasets, useJobs } from '@/api/hooks'
 import { Popover } from '@/components/overlays/Popover'
 import { StatusDot } from '@/components/ui/Badges'
 import { Kbd } from '@/components/ui/Section'
+import { Logo } from '@/components/navigation/Logo'
 import { useTheme } from '@/contexts/ThemeContext'
 import { CATEGORY_LABEL, formatDateTime, timeAgo } from '@/utils/format'
 
@@ -21,6 +22,7 @@ export function Topbar({ onOpenSearch, onOpenMenu }: { onOpenSearch: () => void;
       <button onClick={onOpenMenu} className="grid size-9 place-items-center rounded-md text-ink-2 hover:bg-surface-2 lg:hidden" aria-label="Open navigation">
         <Menu size={18} />
       </button>
+      <Link to="/" aria-label="INDIQ home" className="shrink-0 lg:hidden"><Logo compact /></Link>
       <button onClick={onOpenSearch} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-line bg-surface-1 px-3 text-left text-[13.5px] text-ink-3 transition-colors hover:border-line-strong md:max-w-[420px]"
         aria-label="Search (Command K)">
         <Search size={15} aria-hidden />

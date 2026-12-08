@@ -6,7 +6,7 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
- * CivicPulse design tokens.
+ * INDIQ design tokens.
  * Style: data-dense dashboard (UI/UX Pro Max), dark-first with a warm light theme.
  * Chart palettes were validated with the dataviz palette validator (CVD + contrast)
  * against the surfaces below; see docs/design-system.md.

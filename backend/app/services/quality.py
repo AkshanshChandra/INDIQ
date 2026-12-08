@@ -1,6 +1,6 @@
-"""CivicPulse data-quality score (0-100).
+"""INDIQ data-quality score (0-100).
 
-A transparent heuristic computed from CivicPulse's own validation results.
+A transparent heuristic computed from INDIQ's own validation results.
 It is NOT an official rating by any government body or data publisher.
 
 Components (weights are renormalised when a component does not apply):
@@ -8,7 +8,7 @@ Components (weights are renormalised when a component does not apply):
   validity      20%  rows passing schema/temporal/geographic checks / rows received
   uniqueness    10%  1 - share of duplicate rows in the latest batch
   timeliness    20%  age of newest observation vs the publisher's update cadence
-  geo_match     20%  share of source rows linked to a CivicPulse region
+  geo_match     20%  share of source rows linked to a INDIQ region
 """
 
 from datetime import UTC, datetime
@@ -26,7 +26,7 @@ LABELS = {
     "timeliness": "Timeliness",
     "geo_match": "Geographic match",
 }
-DISCLAIMER = "CivicPulse heuristic computed from its own validation checks. Not an official rating by any government body or data publisher."
+DISCLAIMER = "INDIQ heuristic computed from its own validation checks. Not an official rating by any government body or data publisher."
 
 
 def timeliness_score(age_days: float, expected_days: float) -> float:

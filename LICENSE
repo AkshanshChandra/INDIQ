@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 CivicPulse contributors
+Copyright (c) 2026 INDIQ contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -21,6 +21,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---
-This licence covers CivicPulse's source code only. Datasets ingested by
-CivicPulse remain under their publishers' licences and attribution
+This licence covers INDIQ's source code only. Datasets ingested by
+INDIQ remain under their publishers' licences and attribution
 requirements; see docs/data.md and each dataset's page.

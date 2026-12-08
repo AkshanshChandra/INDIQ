@@ -84,7 +84,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Overview" title="India's public data, at a glance"
-        description="Every figure on this page is computed from the CivicPulse database at request time."
+        description="Every figure on this page is computed from the INDIQ database at request time."
         actions={<Link to="/explore" className="inline-flex h-9 items-center gap-2 rounded-md bg-accent-strong px-3.5 text-sm font-medium text-accent-ink hover:brightness-110"><MapIcon size={15} aria-hidden /> Open the map</Link>} />
 
       {focus.region && (
@@ -208,7 +208,7 @@ export default function Dashboard() {
         </section>
 
         <section className="panel" aria-labelledby="pop-h">
-          <PanelHeader title={<span id="pop-h">Largest datasets</span>} eyebrow="By stored records" description="CivicPulse does not track usage, so popularity is shown by size." />
+          <PanelHeader title={<span id="pop-h">Largest datasets</span>} eyebrow="By stored records" description="INDIQ does not track usage, so popularity is shown by size." />
           <ul>
             {largest.data?.items.map((d) => (
               <li key={d.id} className="border-b border-line last:border-0">

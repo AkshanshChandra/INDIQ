@@ -1,6 +1,6 @@
 # Code of Conduct
 
-CivicPulse is a public-interest project, and we want participation to be welcoming and harassment-free for everyone regardless of age, body size, caste, disability, ethnicity, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, language, or sexual identity and orientation.
+INDIQ is a public-interest project, and we want participation to be welcoming and harassment-free for everyone regardless of age, body size, caste, disability, ethnicity, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, language, or sexual identity and orientation.
 
 ## Expected behaviour
 * Be respectful and assume good faith. Disagree about ideas, not people.

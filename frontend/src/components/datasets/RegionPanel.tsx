@@ -36,7 +36,7 @@ export function TrendChart({ regionId, indicator, range, markT, height = 180 }: 
   if (series.isError) return <ErrorState error={series.error} onRetry={() => series.refetch()} />
   const pts = series.data?.points ?? []
   if (pts.length < 2) {
-    return <p className="px-1 text-[12px] text-ink-3">{indicator.granularity === 'hour' ? 'History builds hourly as CivicPulse polls CPCB; fewer than two snapshots are stored in this range.' : 'Fewer than two observations in this range: no trend to plot.'}</p>
+    return <p className="px-1 text-[12px] text-ink-3">{indicator.granularity === 'hour' ? 'History builds hourly as INDIQ polls CPCB; fewer than two snapshots are stored in this range.' : 'Fewer than two observations in this range: no trend to plot.'}</p>
   }
   return (
     <>

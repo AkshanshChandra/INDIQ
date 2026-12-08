@@ -1,4 +1,4 @@
-# CivicPulse: complete local stack.
+# INDIQ: complete local stack.
 #   docker compose up --build        then open http://localhost:8080
 # The worker bootstraps an empty database by ingesting every public source
 # (boundaries, Census 2011, IMD rainfall, CPCB air quality). The first run

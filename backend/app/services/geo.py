@@ -9,7 +9,7 @@ Value semantics are explicit. Every choropleth carries a `value_type` that says 
 * ``station_mean``: mean of the CPCB station readings located in the region at one hour. It describes the
   stations, not every location in the region. Regions without a station stay blank (nothing is interpolated).
 * ``gridded_area_mean``: mean of the IMD 0.25° gridded rainfall cells whose centres fall inside the region.
-  IMD builds the grid from rain-gauge records; CivicPulse only aggregates it.
+  IMD builds the grid from rain-gauge records; INDIQ only aggregates it.
 * ``census_enumeration``: Census 2011 totals and ratios for the region (a complete count, not a sample).
 """
 

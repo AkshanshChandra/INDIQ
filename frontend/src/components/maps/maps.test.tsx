@@ -28,6 +28,13 @@ describe('TimelineControl', () => {
     expect(screen.getByText('2 / 2')).toBeInTheDocument()
   })
 
+  it('labels hourly ticks with the date when the day changes', () => {
+    const hours = ['2026-12-05T06:30:00Z', '2026-12-05T07:30:00Z', '2026-12-08T05:30:00Z']
+    const { container } = renderWithProviders(<TimelineControl periods={hours} value={hours[2]} granularity="hour" from={null} to={null} onChange={vi.fn()} onRange={vi.fn()} />)
+    const ticks = [...container.querySelectorAll('[aria-hidden] > span')].map((e) => e.textContent)
+    expect(ticks).toEqual(['5 Dec 12:00', '8 Dec 11:00'])
+  })
+
   it('says so when only one period exists instead of drawing a slider', () => {
     renderWithProviders(<TimelineControl periods={['2011-03-01T00:00:00Z']} value={null} granularity="census" from={null} to={null} onChange={vi.fn()} onRange={vi.fn()} />)
     expect(screen.queryByRole('slider')).toBeNull()

@@ -1,198 +1,358 @@
 <div align="center">
 
-# CivicPulse
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/indiq-logo-on-dark.svg">
+  <img alt="INDIQ" src="frontend/public/brand/indiq-logo-on-light.svg" width="260">
+</picture>
 
-**Understand India. Through Data.**
+### India, Decoded.
 
-An open-source platform that makes India's public data searchable, explorable and comparable, with full provenance for every number.
+An open geospatial data platform for India: interactive maps, regional analytics and public datasets, with the source of every number.
 
-[Features](#features) · [Quick start](#quick-start) · [Data sources](#data-sources) · [API](#api) · [Architecture](#architecture) · [Contributing](#contributing)
+**v0.2.0** · [Features](#features) · [Getting started](#getting-started) · [API](#api-documentation) · [Data sources](#data-sources) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md)
 
-![CivicPulse landing page](docs/screenshots/landing.png)
+![INDIQ landing page](docs/screenshots/landing.png)
 
 </div>
 
 ---
 
-## Why CivicPulse
+## About INDIQ
 
-India publishes a great deal of open data, but it is spread across portals, formats and boundary versions. CivicPulse ingests it from the official publishers, validates and normalises it, joins it to a common geography, and serves it through a fast interface and a versioned API. It also tells you exactly where each value came from and how it was computed.
+India publishes a great deal of open data, but it is spread across portals, file formats and boundary versions. Comparing a district's monsoon with its air quality and population usually means three downloads, two spreadsheets and a lot of guesswork about which boundaries each number refers to.
 
-* **Real data only.** Live CPCB air quality from ~570 stations, IMD gauge-based gridded rainfall aggregated to all 735 districts, Census 2011 demographics, and state/district boundaries. Nothing is typed in by hand.
-* **Provenance by default.** Every dataset has a *Dataset Passport*: source, licence, coverage, schema, validation results, version history and a transparent quality score.
-* **Honest comparisons.** If a city has no polygon, its rainfall comes from the containing district, and the API says so. Incompatible units never share an axis. Missing or redrawn boundaries are flagged rather than hidden.
+**INDIQ** ingests that data directly from the official publishers. It validates and normalises it, joins it to one consistent geography of states and districts in PostGIS, and serves it through an interactive map, region dashboards and a versioned REST API. Every value can be traced to its publisher, licence, dataset version and method, and INDIQ says plainly when a number is an aggregate, an estimate or missing.
+
+**Who it is for**
+* **Journalists, researchers and students** who need a quick, citable answer to "what does the data say about this place?"
+* **Civic technologists and analysts** who want clean, versioned Indian public data through an API instead of hand-cleaning downloads.
+* **Policy and NGO teams** comparing regions, or tracking rainfall and air quality over time.
+
+INDIQ is open source (MIT) and stores only data from the sources listed under [Data sources](#data-sources). Nothing is typed in by hand, and there is no sample or mock data in the product.
 
 ## Features
 
-| | |
+Status key: ✅ implemented · 🟡 partially implemented · 🗺️ planned (see [Roadmap](#roadmap))
+
+### Map and geospatial
+| | Feature | Details |
+|---|---|---|
+| ✅ | **Interactive India map** | MapLibre GL over a border-free OpenStreetMap base map (water, roads, towns). All borders come from INDIQ's own boundary data; see [ADR 0005](docs/adr/0005-basemap-without-borders.md). Dark and light map styles. |
+| ✅ | **State and district boundaries** | 36 states/UTs and 735 districts (2021), served as **vector tiles generated in PostGIS**. Only the area in view is fetched, and full-resolution geometry is used from zoom 7. State and district labels. |
+| ✅ | **Data layers** | Shade regions by **air quality**, **rainfall** or **population** (one shaded layer at a time). **Air-quality stations**, state boundaries, district boundaries, labels and the base map each toggle independently. Layers without data are not offered. |
+| ✅ | **Choropleths with honest legends** | Quantile classes with every class range labelled, the period's actual min/max, coverage ("533/735 districts") and a hatched *no data* pattern. CPCB AQI uses the official category bands. |
+| ✅ | **Measured vs aggregated** | Station readings are drawn as points. Regional air quality is labelled and drawn lighter as a *mean of the stations inside the region*, not a district-wide measurement. Districts without a station are left blank; nothing is interpolated. |
+| ✅ | **Station clustering** | About 570 CPCB stations, clustered by zoom. A cluster's colour is its worst station, and the tooltip gives the count, worst reading and mean. |
+| ✅ | **Timeline** | A slider over the periods actually stored (11 monsoon seasons, 132 months, hourly AQ snapshots), with step and play buttons and a date range. No tweening between dates. |
+| ✅ | **Region drawer** | Click a state or district: identifiers (region ID, ISO 3166-2, Census 2011 code), the map value and what it means, a trend chart with the current period marked, all indicators, data availability, datasets and boundary provenance. |
+| ✅ | **Search, fullscreen, reset** | Search states, districts and CPCB cities; fly to the result. Fullscreen, reset to India, keyboard zoom, loading and error states, responsive layout. |
+
+### Analysis and data
+| | Feature | Details |
+|---|---|---|
+| ✅ | **Overview dashboard** | Live statistics, featured insights, a coverage map, ingestion activity and recently viewed regions. |
+| ✅ | **Region dashboards** (`/regions/:id`) | Latest values, history charts for every indicator, sub-districts, a locator map and sources. |
+| ✅ | **Global filters** | The region you select and the date range carry across the map, the overview and region dashboards. |
+| ✅ | **Comparison Studio** | Up to 6 states, districts or cities across up to 8 indicators. Incompatible units never share an axis, and city→district substitutions are explained. Shareable links, CSV report, print/PDF. |
+| ✅ | **Dataset catalogue and Dataset Passport** | Faceted search; provenance, licence, coverage, schema, validation results, version history and a documented [quality score](docs/data-quality.md). |
+| ✅ | **Insights engine** | Rule-based monsoon anomalies, rainfall trends (Theil–Sen + Mann–Kendall), contrasts, AQI hotspots and census rankings. Each comes with evidence and its method, and stays silent below minimum data requirements. |
+| ✅ | **Exports** | CSV/JSON export of any dataset (filtered by indicator, region and dates), chart CSV and SVG downloads. |
+| ✅ | **Command palette** | ⌘K search across regions, datasets, indicators and insights. |
+| 🟡 | **CSV upload** | Admin-only `POST /ingestion/uploads` with provenance metadata and validation. There is no upload screen in the web app yet. |
+| 🟡 | **data.gov.in connector** | Catalogues selected OGD resources when `DATA_GOV_IN_API_KEY` is set. Records stay at data.gov.in and are not stored or mapped. |
+| 🟡 | **Air-quality history** | CPCB's feed exposes only the latest hour, so history accumulates from the moment INDIQ starts polling hourly. A fresh install starts with one snapshot. |
+
+### Platform
+| | Feature | Details |
+|---|---|---|
+| ✅ | **Versioned REST API** | `/api/v1`, OpenAPI docs at `/api/docs` and `/api/redoc`, consistent error shape, pagination. |
+| ✅ | **Ingestion pipeline** | Adapter framework with retries, validation (schema, temporal, geographic), de-duplication, `COPY` upserts, checksummed raw-file archive, dataset versions and quality scores. |
+| ✅ | **Scheduling and queue** | APScheduler and a Postgres-backed job queue ([ADR 0001](docs/adr/0001-postgres-as-queue.md)). CPCB hourly, IMD monthly check, data.gov.in weekly. |
+| ✅ | **Security** | Public reads need no key. Management endpoints need an `X-API-Key` (keys stored hashed, created with the CLI). Per-IP rate limiting, security headers and a strict CSP in nginx. |
+| 🗺️ | **User accounts and saved views** | `users` and `saved_views` tables exist in the schema, but there is no sign-up, login or saved-view feature. The web app has no accounts and does no tracking. |
+
+Also: light and dark themes, `prefers-reduced-motion` support, skip links and keyboard-operable controls, and axe-core accessibility checks in component tests.
+
+## Screenshots
+
+| Air quality: measured stations and regional means | Monsoon rainfall by district, with the region drawer |
 |---|---|
-| **Explore India**: an interactive MapLibre map over a border-free OpenStreetMap base map, with vector-tile state and district boundaries and labels, air-quality, rainfall and population layers, clustered live CPCB stations, a timeline over stored periods, region search and a synchronised region drawer and dashboard. | ![Explore: air quality](docs/screenshots/explore-aqi.jpg) |
-| **Region drawer**: every indicator for a place, with sparklines, full history charts, data-availability explanations and source links. | ![Explore: monsoon rainfall by district](docs/screenshots/explore-rain.jpg) |
-| **Comparison Studio**: up to six states, districts or cities across up to eight indicators, with compatibility checks, geographic-substitution notes, a CSV report, print/PDF and shareable links. | ![Compare Mumbai and Pune](docs/screenshots/compare.jpg) |
-| **Dataset Passport**: provenance, coverage, validation checks, schema, versions and a documented quality score. | ![Dataset passport](docs/screenshots/passport.png) |
-| **Overview dashboard**: live application statistics, featured insights, coverage map, ingestion activity and recently viewed regions. | ![Dashboard](docs/screenshots/dashboard.png) |
-| **Insights engine**: rule-based monsoon anomalies, rainfall trends (Theil–Sen + Mann–Kendall), AQI hotspots and census rankings, each with evidence and method. | ![Insights](docs/screenshots/insights.png) |
-| **Dataset catalogue** with faceted search by category, state, district, years, format, source, frequency and integration status. | ![Datasets](docs/screenshots/datasets.png) |
-| **Light & dark themes and responsive layouts** for desktop, tablet and phone. | ![Light theme](docs/screenshots/explore-light.jpg) ![Mobile](docs/screenshots/mobile.png) |
+| ![Air quality map](docs/screenshots/explore-aqi.jpg) | ![Rainfall map and drawer](docs/screenshots/explore-rain.jpg) |
+| **Population density, light theme** | **Comparison Studio** |
+| ![Light theme map](docs/screenshots/explore-light.jpg) | ![Compare Mumbai and Pune](docs/screenshots/compare.jpg) |
+| **Overview dashboard** | **Dataset Passport** |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Dataset passport](docs/screenshots/passport.png) |
+| **Dataset catalogue** | **Insights** |
+| ![Datasets](docs/screenshots/datasets.png) | ![Insights](docs/screenshots/insights.png) |
 
-Also included: a ⌘K command palette with grouped, keyboard-navigable search; CSV/JSON export on every dataset and chart; an OpenAPI explorer; skeleton, empty and error states throughout; and `prefers-reduced-motion` support.
+**Phone layouts:** landing page, map and region dashboard.
 
-## Quick start
+![Phone layouts](docs/screenshots/mobile.png)
 
-### Docker (everything)
+All screenshots are of the running application with real data. Regenerate the static pages with `BASE=http://localhost:5173 ./scripts/screenshots.sh`. Map views need WebGL, so capture them from a normal browser window.
 
+## Technology stack
+
+| Layer | Technologies (versions from the manifests) |
+|---|---|
+| **Frontend** | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, TanStack Query 5, React Router 7, Motion (Framer Motion) 15, Recharts 3, Lucide icons, Geist and IBM Plex Mono (self-hosted via Fontsource) |
+| **Mapping** | MapLibre GL JS 6, PostGIS-generated Mapbox Vector Tiles (`ST_AsMVT`), GeoJSON, OpenFreeMap / OpenMapTiles base map |
+| **Backend** | Python 3.12+, FastAPI, Pydantic v2 and pydantic-settings, SQLAlchemy 2, GeoAlchemy2, Alembic, structlog, APScheduler 3 |
+| **Data processing** | pandas, NumPy, SciPy (sparse grid aggregation, trend statistics), openpyxl, defusedxml, httpx |
+| **Storage** | PostgreSQL 16 + PostGIS 3.4 (GiST and trigram indexes), Redis 7 (optional cache; falls back to in-process) |
+| **Infrastructure** | Docker Compose (db, redis, migrate, api, worker, web), nginx (SPA, API proxy, CSP), GitHub Actions |
+| **Testing and quality** | pytest, pytest-cov, respx, ruff · Vitest, Testing Library, jsdom, axe-core, oxlint, `tsc` |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Sources["Official sources"]
+    CPCB["CPCB CAAQMS<br/>(hourly XML)"]
+    IMD["IMD 0.25° grids<br/>(NetCDF)"]
+    CEN["Census 2011<br/>(XLSX)"]
+    GB["DataMeet + LGD<br/>via geoBoundaries"]
+    OGD["data.gov.in<br/>(optional, key)"]
+  end
+  Sources --> W["Worker<br/>scheduler + Postgres job queue<br/>fetch → validate → normalise → upsert → version"]
+  W --> DB[("PostgreSQL 16 + PostGIS<br/>regions · boundaries · stations<br/>records · versions · insights")]
+  API["FastAPI /api/v1<br/>REST · GeoJSON · vector tiles"] --> DB
+  API <--> R[("Redis cache")]
+  WEB["React + MapLibre (nginx)"] -->|"/api"| API
+  WEB -->|"base map tiles"| OFM["OpenFreeMap<br/>(OSM, no borders drawn)"]
+```
+
+* **Ingestion** (`backend/ingestion`): each source is an adapter (`fetch` → `transform`) run by the worker. The pipeline validates every frame, joins it to `regions` (points to districts with point-in-polygon, names to regions by area-checked matching), upserts records, archives the raw file with a checksum, writes a dataset version with its validation report, recomputes the quality score and regenerates insights.
+* **Geography**: `regions` (country → state → district, plus CPCB cities and two former 2011 states) with `geographic_boundaries` (full-resolution and web-simplified polygons) and `monitoring_stations`. Region IDs are readable slugs: `in`, `in-mh` (ISO 3166-2), `in-mh-pune`, `in-mh-city-mumbai`.
+* **API** (`backend/app`): read endpoints are cached in Redis and invalidated after each ingestion. Boundary tiles and GeoJSON are cached for a day, observations for minutes. Values carry their `value_type` and any geographic substitution note ([ADR 0004](docs/adr/0004-geographic-substitution-is-explicit.md)).
+* **Frontend** (`frontend/src`): pages are lazy-loaded, data comes through TanStack Query, and the map lives in `components/maps` (style, layers, legend, timeline). MapLibre is isolated in its own chunk.
+
+More in [docs/architecture.md](docs/architecture.md) and the [ADRs](docs/adr).
+
+## Data sources
+
+| Dataset | Publisher | Access | Licence and attribution | Freshness | Coverage |
+|---|---|---|---|---|---|
+| Real-time AQI and pollutant sub-indices | [Central Pollution Control Board](https://airquality.cpcb.gov.in/caaqms/rss_feed) (CAAQMS) | Public XML feed | Government Open Data License – India | Polled hourly; history from first poll | ~570 reporting stations; station, city, district and state |
+| Gridded daily rainfall 0.25° | [India Meteorological Department](https://www.imdpune.gov.in/), Pune | Public NetCDF download | Open download with attribution; cite Pai et al. (2014). Check IMD's data policy before commercial redistribution | Monthly check for a new year; `RAINFALL_YEARS` (default 2015–2025) | All 735 districts, 36 states, India; monthly, Jun–Sep, annual |
+| Population, households, area, sex ratio, urbanisation (A-01) | Census of India 2011 (ORGI) | Public XLSX | GoI open data, attribution | Static (2011) | States and 533 of 735 current districts (area-verified matches); redrawn districts have no value |
+| State and district boundaries | [DataMeet](https://datameet.org) (states); Pathways/LGD via [geoBoundaries](https://www.geoboundaries.org) (districts) | Public API | CC BY 2.5 IN (states); ODbL 1.0 (districts) | Static | 36 states/UTs, 735 districts (2021) |
+| Base map (water, roads, towns) | OpenStreetMap contributors via [OpenFreeMap](https://openfreemap.org) / OpenMapTiles | Public vector tiles, no key | OSM data ODbL; attribution "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" shown on the map | Weekly upstream | Global; INDIQ draws no borders or country names from it |
+| OGD catalogue (optional) | data.gov.in (NIC/MeitY) | API, **free key required** | GODL-India | Weekly when enabled | Catalogue metadata only |
+
+**Validation example:** INDIQ's all-India 2024 monsoon total is 942 mm, against IMD's published 934.8 mm. The 0.8% gap comes from unweighted cell means. Methods, validation results, the evaluated-but-not-integrated sources and the boundary disclaimer are in **[docs/data.md](docs/data.md)**. Boundaries are for visualisation and statistics only; consult the Survey of India for official boundaries.
+
+**Sample data:** none ships with INDIQ. The only synthetic geography is in the backend test fixtures (`backend/tests/conftest.py`, small squares named "Northtest" and so on), used only by the test suite.
+
+## Getting started
+
+### Prerequisites
+* **Docker** with Compose v2 (for the full stack, or just PostGIS and Redis for local development)
+* For local development: **Python 3.12+** and **Node.js 20+**
+* About 300 MB of disk for the default rainfall years (each IMD year is ~25 MB)
+
+### Quick start with Docker (everything)
 ```bash
-git clone https://github.com/civicpulse/civicpulse.git && cd civicpulse
-cp .env.example .env              # set POSTGRES_PASSWORD; other values are optional
+git clone https://github.com/AkshanshChandra/civicpulse.git indiq && cd indiq
+cp .env.example .env              # set POSTGRES_PASSWORD (and update it in DATABASE_URL)
 docker compose up --build -d
 open http://localhost:8080        # API docs: http://localhost:8080/api/docs
 ```
+On first start the `migrate` service applies the migrations. The worker then bootstraps an empty database from the real sources, in order: boundaries → Census 2011 → IMD rainfall → CPCB air quality. Follow it with `docker compose logs -f worker`. After that, air quality refreshes hourly.
 
-On first start the worker bootstraps an empty database from the real sources, in order: boundaries → Census 2011 → IMD rainfall → CPCB air quality. Follow it with `docker compose logs -f worker`. The IMD step downloads about 25 MB per year (`RAINFALL_YEARS`, default `2015-2025`). After that, air quality refreshes every hour.
-
-> **Apple Silicon:** `postgis/postgis` publishes amd64 images, so Docker runs the database under emulation. It works, just more slowly. Set `POSTGIS_IMAGE` to use another PostGIS 3.4 image.
+> **Apple Silicon:** `postgis/postgis` publishes amd64 images, so Docker runs the database under emulation. It works, just more slowly. Set `POSTGIS_IMAGE` to another PostGIS 3.4 image to avoid this.
 
 ### Local development
-
-Requirements: Python 3.12+, Node 20+, Docker (for PostGIS).
-
 ```bash
-# 1. Database
+# 1. Database and cache (credentials match the backend's defaults)
 docker run -d --name civicpulse-dev-db -e POSTGRES_USER=civicpulse -e POSTGRES_PASSWORD=civicpulse \
   -e POSTGRES_DB=civicpulse -p 5433:5432 postgis/postgis:16-3.4
-docker run -d --name civicpulse-dev-redis -p 6380:6379 redis:7-alpine      # optional
+docker run -d --name civicpulse-dev-redis -p 6380:6379 redis:7-alpine        # optional
 
 # 2. Backend
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-alembic upgrade head
-python -m app.cli bootstrap            # ingest every public source (~2 min with a warm cache)
+alembic upgrade head                   # migrations 0001 (schema) and 0002 (map indexes)
+python -m app.cli bootstrap            # ingest every public source (a few minutes)
 uvicorn app.main:app --reload          # http://localhost:8000/api/docs
-python -m ingestion.jobs.ingestion_worker   # optional: scheduler + queue worker
+
+# Optional: the scheduler and queue worker (hourly air quality, etc.)
+python -m ingestion.jobs.ingestion_worker
 
 # 3. Frontend
 cd ../frontend
 npm ci
 npm run dev                            # http://localhost:5173 (proxies /api to :8000)
 ```
+The backend reads `.env` (in `backend/` or the repository root). If a root `.env` sets `DATABASE_URL` for Docker, make sure it matches the database you run locally. Point the frontend at an API on another port with `VITE_API_PROXY=http://localhost:8001 npm run dev`.
 
-### Environment variables
+**Useful CLI commands** (`python -m app.cli …`): `ingest <adapter>` (for example `ingest cpcb-caaqms` to refresh air quality now), `bootstrap`, `insights`, `sources`, `create-api-key "<name>"`.
+
+## Configuration
+
+Copy `.env.example` to `.env`. Never commit `.env`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `postgresql+psycopg://civicpulse:civicpulse@localhost:5433/civicpulse` | PostgreSQL + PostGIS connection |
-| `REDIS_URL` | `redis://localhost:6380/0` | Cache and rate limits. Leave empty to use in-memory |
-| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed origins |
-| `RATE_LIMIT_PER_MINUTE` | `240` | Per-IP limit on public endpoints (`0` disables) |
-| `ADMIN_TOKEN` | — | Bootstrap admin key for `POST /ingestion/*` (prefer `python -m app.cli create-api-key`) |
-| `DATA_GOV_IN_API_KEY` | — | Enables the data.gov.in connector |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `civicpulse` / — / `civicpulse` | Credentials Docker Compose creates the database with |
+| `DATABASE_URL` | `postgresql+psycopg://civicpulse:civicpulse@localhost:5433/civicpulse` | PostgreSQL + PostGIS connection for the API and worker |
+| `REDIS_URL` | `redis://localhost:6380/0` | Cache and rate-limit counters. Empty means in-process memory |
+| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed browser origins |
+| `RATE_LIMIT_PER_MINUTE` | `240` | Per-IP limit on public endpoints (`0` disables; vector tiles are exempt) |
+| `ADMIN_TOKEN` | — | Bootstrap admin key for management endpoints (prefer `create-api-key`) |
+| `DATA_GOV_IN_API_KEY` | — | Enables the data.gov.in catalogue connector |
 | `RAINFALL_YEARS` | `2015-2025` | IMD years to download (from 1901) |
 | `UPLOAD_MAX_BYTES` | `10485760` | CSV upload size limit |
-| `BOOTSTRAP_ON_START` | `false` (`true` in compose) | Worker ingests all sources into an empty database |
+| `ENVIRONMENT` / `LOG_LEVEL` | `development` / `INFO` | JSON logs outside development |
+| `BOOTSTRAP_ON_START` | `false` (`true` in Compose) | Worker ingests all sources into an empty database |
+| `SCHEDULER_ENABLED` | `true` | Run scheduled ingestion in the worker |
+| `DATA_CACHE_DIR` | `backend/data/cache` | Raw-file archive and download cache |
+| `POSTGIS_IMAGE`, `API_PORT`, `WEB_PORT` | `postgis/postgis:16-3.4`, `8000`, `8080` | Compose overrides |
 | `VITE_API_BASE` | `/api/v1` | Frontend build-time API base |
-| `VITE_BASEMAP_TILEJSON` | `https://tiles.openfreemap.org/planet` | Base map tileset (OpenMapTiles schema). `none` disables it |
-| `VITE_MAP_GLYPHS` | OpenFreeMap fonts | Label fonts for the map. `none` disables labels |
+| `VITE_BASEMAP_TILEJSON` | `https://tiles.openfreemap.org/planet` | Base map tileset (OpenMapTiles schema); `none` disables it |
+| `VITE_MAP_GLYPHS` | OpenFreeMap fonts | Map label fonts; `none` disables labels |
 
-## Data sources
+The database role and name are still `civicpulse`, the project's former name, so existing databases and Docker volumes keep working. Nothing user-facing shows them.
 
-| Dataset | Publisher | Access | Licence | Refresh |
-|---|---|---|---|---|
-| Real-time AQI & pollutant sub-indices | Central Pollution Control Board | Public CAAQMS XML feed | Government Open Data License – India | Hourly |
-| 0.25° gridded daily rainfall → district/state monthly, monsoon and annual totals | India Meteorological Department, Pune | Public NetCDF download | Open download, attribution (Pai et al. 2014) | Monthly check |
-| Population, households, area, sex ratio, urbanisation (A-01) | Census of India 2011 (ORGI) | Public XLSX (NADA) | GoI open data, attribution | Static |
-| State & district boundaries | DataMeet; Pathways/LGD via geoBoundaries | Public API | CC BY 2.5 IN; ODbL 1.0 | Static |
-| data.gov.in OGD catalogue | NIC / MeitY | API, **needs free key** | GODL-India | Weekly (when enabled) |
+## API documentation
 
-Methods, validation results (for example, our 2024 all-India monsoon total of 942 mm against IMD's published 934.8 mm), boundary-change handling and the sources we evaluated but did not integrate are in **[docs/data.md](docs/data.md)**. The quality score is defined in **[docs/data-quality.md](docs/data-quality.md)**.
+Interactive docs: **`/api/docs`** (Swagger UI) and **`/api/redoc`**. OpenAPI schema: `/api/v1/openapi.json`. The web app also has a reference page with "try it" buttons at `/developers`. Reading public data needs no key.
 
-## API
+| Group | Endpoints |
+|---|---|
+| **System** | `GET /health` · `GET /stats/overview` · `GET /search?q=` |
+| **Regions** | `GET /regions` · `GET /regions/geojson` · `GET /regions/{id}` · `/children` · `/indicators` · `/series` · `/datasets` · `GET /cities` |
+| **Geography and maps** | `GET /geo/states` · `GET /geo/districts` · `GET /geo/boundaries/{id}` · `GET /geo/indicators` · `GET /geo/choropleth` · `GET /geo/observations` · `GET /geo/tiles/{state\|district}/{z}/{x}/{y}.pbf` |
+| **Datasets** | `GET /datasets` · `/datasets/facets` · `/datasets/{id}` · `/records` · `/versions` · `/quality` · `GET /sources` · `GET /indicators` |
+| **Analysis** | `GET /explore/map` · `GET /explore/stations` · `GET /compare` · `POST /comparisons` · `GET /comparisons/{slug}` · `GET /insights` · `GET /insights/{id}` |
+| **Export** | `GET /export/csv` · `GET /export/json` |
+| **Ingestion** | `GET /ingestion/adapters` · `GET /ingestion/jobs` · `GET /ingestion/jobs/{id}` · `POST /ingestion/jobs` 🔑 · `POST /ingestion/uploads` 🔑 |
 
-Interactive docs: `/api/docs` (Swagger) and `/api/redoc`. Reading public data needs no key.
+🔑 requires `X-API-Key`. All paths are under `/api/v1`. Errors use one shape: `{"error": {"code": "not_found", "message": "…"}}`.
 
+**Examples**
 ```bash
+# District monsoon rainfall on a date (resolves to the latest stored season at or before it)
+curl "http://localhost:8000/api/v1/geo/choropleth?indicator=rainfall_jjas&level=district&date=2020-09-30T00:00:00Z"
+```
+```jsonc
+{
+  "indicator": { "id": "rainfall_jjas", "short_name": "Monsoon rainfall", "unit": "mm", "granularity": "season", … },
+  "level": "district",
+  "period": "2020-06-01T00:00:00Z",
+  "requested_date": "2020-09-30T00:00:00Z",
+  "periods": ["2015-06-01T00:00:00Z", …, "2025-06-01T00:00:00Z"],
+  "values": { "in-mh-pune": 831.31, … },
+  "legend": [{ "min": 24.35, "max": 453.09, "label": "24–453", "color_index": 0 }, …],
+  "coverage": { "with_data": 735, "total": 735 },
+  "value_type": "gridded_area_mean",
+  "classification": "quantile",
+  "stats": { "min": 24.35, "max": 10064.51, "mean": 1074.8, "count": 735 },
+  …
+}
+```
+```bash
+# Station readings in a bounding box (Delhi NCR) at the latest snapshot
+curl "http://localhost:8000/api/v1/geo/observations?indicator=aqi&bbox=76.8,28.4,77.4,28.9"
+# One district's full-resolution boundary with provenance
+curl "http://localhost:8000/api/v1/geo/boundaries/in-mh-pune"
 # Compare Mumbai and Pune (cities resolve to their district for rainfall and population, with a note)
 curl "http://localhost:8000/api/v1/compare?regions=in-mh-city-mumbai,in-mh-city-pune&indicators=aqi,rainfall_annual,population_total"
-
-# Monsoon rainfall history for Kerala
+# Kerala's monsoon history and a CSV export
 curl "http://localhost:8000/api/v1/regions/in-kl/series?indicator=rainfall_jjas"
-
-# District choropleth values for a season
-curl "http://localhost:8000/api/v1/explore/map?indicator=rainfall_jjas&level=district&period=2025-06-01T00:00:00Z"
-
-# Dataset passport and CSV export
-curl "http://localhost:8000/api/v1/datasets/imd-rainfall-gridded"
 curl -OJ "http://localhost:8000/api/v1/export/csv?dataset=census-2011-population&indicator=sex_ratio"
-
-# Map data: states in a bounding box, a full-resolution boundary, a district choropleth on a date, stations at a snapshot
-curl "http://localhost:8000/api/v1/geo/states?bbox=72,15,80,22&geometry=none"
-curl "http://localhost:8000/api/v1/geo/boundaries/in-mh-pune"
-curl "http://localhost:8000/api/v1/geo/choropleth?indicator=rainfall_jjas&level=district&date=2020-09-30T00:00:00Z"
-curl "http://localhost:8000/api/v1/geo/observations?indicator=aqi&bbox=76.8,28.4,77.4,28.9"
-# Also: /geo/districts, /geo/indicators (mappable layers and their coverage), /geo/tiles/{state|district}/{z}/{x}/{y}.pbf
-
-# Management (admin key)
-python -m app.cli create-api-key "my laptop"
-curl -X POST -H "X-API-Key: cp_…" -H "Content-Type: application/json" \
-  -d '{"adapter":"cpcb-caaqms"}' http://localhost:8000/api/v1/ingestion/jobs
+# Queue an ingestion run (admin key)
+curl -X POST -H "X-API-Key: cp_…" -H "Content-Type: application/json" -d '{"adapter":"cpcb-caaqms"}' http://localhost:8000/api/v1/ingestion/jobs
 ```
+The JSON above is abridged from a real response for the default 2015–2025 data.
 
-Region ids are readable slugs: `in` (India), `in-mh` (Maharashtra, ISO 3166-2), `in-mh-pune` (district), `in-mh-city-mumbai` (CPCB monitoring city).
-
-## Architecture
-
-```mermaid
-flowchart LR
-  S["CPCB · IMD · Census · geoBoundaries · data.gov.in"] --> W["Worker<br/>scheduler + Postgres job queue<br/>fetch → validate → normalise → upsert → version"]
-  W --> DB[("PostgreSQL 16 + PostGIS")]
-  API["FastAPI /api/v1"] --> DB
-  API <--> R[("Redis")]
-  WEB["React + MapLibre (nginx)"] --> API
-```
-
-| Layer | Stack |
-|---|---|
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, MapLibre GL, Recharts, Motion, Lucide |
-| Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, GeoAlchemy2, Alembic, structlog |
-| Data | pandas, NumPy/SciPy (sparse grid aggregation, trend statistics), defusedxml, httpx |
-| Storage | PostgreSQL 16 + PostGIS 3.4 (GiST + trigram indexes), Redis 7 |
-| Ops | Docker Compose, nginx (CSP, SPA, API proxy), GitHub Actions |
+## Project structure
 
 ```
-backend/
-  app/          api/v1 routers · core (config, db, cache, security, SSRF guard) · models · schemas · services (series, compare, insights, quality, search)
-  ingestion/    base.py · registry.py · http.py · sources/ · validators/ · normalizers/ · jobs/ (runner, scheduler, worker)
-  alembic/      migrations
-  tests/        unit, SSRF, end-to-end pipeline and API tests (real PostGIS)
-frontend/src/   pages · components/{layout,navigation,maps,charts,datasets,filters,tables,overlays,ui} · api · hooks · contexts · utils · animations
-docs/           architecture · data · data-quality · design-system · operations · adr/
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/          # routers: system, regions, geo, datasets, explore, insights, ingestion, export
+│   │   ├── core/            # settings, database, cache, logging, security, outbound HTTP
+│   │   ├── models/          # SQLAlchemy + GeoAlchemy2 models (geo, catalog, records, ops)
+│   │   ├── services/        # geo (tiles, choropleth), series, compare, insights, quality, search
+│   │   ├── cli.py           # python -m app.cli …
+│   │   └── main.py          # FastAPI app, middleware, branded docs pages
+│   ├── ingestion/
+│   │   ├── sources/         # adapters: cpcb, imd, census, boundaries, data_gov_in, csv_import
+│   │   ├── validators/      # schema, temporal, geographic checks + validation report
+│   │   ├── normalizers/     # air-quality and rainfall normalisation
+│   │   └── jobs/            # scheduler, queue runner, worker entry point
+│   ├── alembic/versions/    # 0001 initial schema, 0002 map indexes
+│   └── tests/               # pytest suite against a real PostGIS database
+├── frontend/
+│   ├── public/              # favicon, app icons, web manifest, brand/ (logo SVGs, social image)
+│   └── src/
+│       ├── pages/           # Landing, Dashboard, Explore, RegionDashboard, Datasets, DatasetDetails, Compare, Insights, DeveloperAPI, Settings
+│       ├── components/      # maps/ (IndiaMap, mapStyle, LayerPanel, Legend, TimelineControl), charts/, datasets/, navigation/ (Logo), ui/
+│       ├── api/             # typed client and TanStack Query hooks
+│       ├── contexts/        # theme and global filters
+│       └── brand.ts         # product name, tagline, repository URL
+├── docs/                    # architecture, data, data quality, design system, brand, operations, ADRs, screenshots
+├── scripts/screenshots.sh   # regenerate README screenshots
+├── docker-compose.yml       # db, redis, migrate, api, worker, web
+└── .github/workflows/ci.yml # backend, frontend and Compose checks
 ```
-
-More detail: [docs/architecture.md](docs/architecture.md), [docs/design-system.md](docs/design-system.md), [docs/operations.md](docs/operations.md) and the [ADRs](docs/adr/).
 
 ## Testing
 
 ```bash
-cd backend && ruff check app ingestion tests && pytest     # 78 tests against PostGIS (TEST_DATABASE_URL)
-cd frontend && npx tsc -b && npm test && npx vite build    # 24 tests incl. axe-core accessibility checks
-```
+# Backend: needs PostGIS. Tests create and drop a `civicpulse_test` database.
+cd backend
+ruff check app ingestion tests
+TEST_DATABASE_URL=postgresql+psycopg://civicpulse:civicpulse@localhost:5433/civicpulse_test pytest
+pytest --cov=app --cov=ingestion          # coverage report
 
-CI runs lint, a migration round-trip and drift check, both test suites, the production build and a Docker Compose smoke test on every pull request.
+# Frontend
+cd frontend
+npx tsc -b && npm run lint && npm test && npm run build
+```
+**Current status (v0.2.0):** 96 backend tests pass, with **79% line coverage** of `app` and `ingestion`, covering the API, geo endpoints and vector tiles, the ingestion pipeline, validators, insights and branding. 36 frontend tests pass, covering UI components, the map controls, legend and timeline, the command palette, the API client, formatting and the logo, including axe-core accessibility checks. Tests never call external services. The map canvas itself (WebGL) is not unit-tested and is checked in a browser.
+
+CI (`.github/workflows/ci.yml`) runs the backend suite against PostGIS, the frontend typecheck, lint, tests and build, and a Docker Compose smoke test.
 
 ## Roadmap
 
-- [ ] Historic daily city AQI from CPCB bulletins (back-fill beyond live polling)
-- [ ] IMD 1991–2020 normals for true long-period-average departures
-- [ ] District-level Census 2011 Primary Census Abstract (literacy, workers, SC/ST)
-- [ ] Vector tiles (`ST_AsMVT`) for faster district maps
-- [ ] Saved views and user accounts with personal API keys
-- [ ] Optional AI summaries, strictly grounded in insight evidence and linked to sources
-- [ ] Hindi and regional-language interface
+Based on the current state of the repository; none of these is implemented yet.
+
+* **Infrastructure layer** on the map, once a verified, openly licensed dataset is integrated. The layer is deliberately hidden until then.
+* **CSV upload screen** in the web app for the existing admin upload API.
+* **User accounts and saved map views** (the schema has `users` and `saved_views`, but there is no feature yet).
+* **Longer air-quality history**: CPCB's live feed has no archive, so history depends on continuous polling.
+* **More sources**: IMD district normals, so rainfall can be compared with the long-period average; NFHS and other district-level indicators (candidates are listed in [docs/data.md](docs/data.md)).
+* **Self-hosted base map** (OpenFreeMap PMTiles) for deployments that must not call third-party tile servers.
+* **Absolute URLs for social previews** once there is a public deployment.
 
 ## Contributing
 
-Contributions are welcome, especially new source adapters. Read [CONTRIBUTING.md](CONTRIBUTING.md) (adding a source is usually one file plus tests), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [Security policy](SECURITY.md).
+Contributions of every size are welcome: a new data source adapter, a map improvement, a check of our methods. Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, the adapter guide and pre-PR checks, plus the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security policy](SECURITY.md).
 
-## Licence & attribution
+The ground rules: no invented data, provenance for every dataset, and say so whenever a value comes from a different geography or period than the one requested. The visual identity and logo usage are described in [docs/brand.md](docs/brand.md) and [docs/design-system.md](docs/design-system.md).
 
-Code: [MIT](LICENSE). Data stays under its publishers' licences. Credit the source shown in each dataset's `attribution` field (CPCB, IMD, Census of India / ORGI, DataMeet, Pathways Data / LGD, geoBoundaries). Map boundaries are for visualisation and aggregation only and are not authoritative. CivicPulse is not affiliated with any government body.
+## License
+
+Code: **[MIT](LICENSE)** © 2026 INDIQ contributors.
+Data is **not** covered by the MIT licence. Each dataset keeps its publisher's licence and attribution requirements, which are shown on its Dataset Passport and in [Data sources](#data-sources). Please credit the original publishers when you reuse data.
+
+## Version and changelog
+
+**Current version: 0.2.0** (8 December 2026), pre-1.0 and under active development. The version is defined in `backend/pyproject.toml`, `backend/app/__init__.py` (reported by `/api/v1/health` and the API docs) and `frontend/package.json`.
+
+**What's new in 0.2.0**
+* Rebranded as **INDIQ — India, Decoded.**, with a new logo, favicon and app icons, social preview, brand guidelines and branded API docs.
+* A full geospatial map: a border-free base map, vector-tile boundaries, state and district labels, layer toggles, clustered stations, a timeline over stored periods, and honest legends.
+* New `/api/v1/geo/*` endpoints (bounding-box, region, indicator and date filters; vector tiles).
+* Region dashboards, a richer region drawer and global filters shared across pages.
+
+**Known limitations**
+* Air-quality history starts when polling starts; gaps appear whenever the worker isn't running.
+* Census 2011 values exist only for districts whose boundaries have not changed since 2011 (533 of today's 735 districts).
+* The base map depends on OpenFreeMap's free public service (no SLA). The map keeps working without it.
+* The source repository is still named `civicpulse` on GitHub.
+
+Full history: **[CHANGELOG.md](CHANGELOG.md)**.

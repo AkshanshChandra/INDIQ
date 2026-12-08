@@ -167,7 +167,7 @@ export default function Compare() {
       region: s.region.name, region_id: s.region.id, data_region_id: s.resolved_region_id, indicator: it.indicator.name, unit: it.indicator.unit,
       period: p.t, value: p.value, comparable: it.comparable, note: s.note ?? '', issues: it.issues.join(' | '),
     }))))
-    downloadBlob(`# CivicPulse comparison report, generated ${result.data.generated_at}\n# Sources: see each dataset page; credit the original publishers.\n${toCsv(rows)}`, 'civicpulse-comparison.csv', 'text/csv')
+    downloadBlob(`# INDIQ comparison report, generated ${result.data.generated_at}\n# Sources: see each dataset page; credit the original publishers.\n${toCsv(rows)}`, 'indiq-comparison.csv', 'text/csv')
   }
 
   return (

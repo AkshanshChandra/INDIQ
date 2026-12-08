@@ -1,4 +1,4 @@
-"""CivicPulse API application."""
+"""INDIQ API application."""
 
 import time
 import uuid
@@ -8,7 +8,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from app import __version__
 from app.api.v1 import datasets, explore, export, geo, ingestion, insights, regions, system
@@ -21,15 +22,16 @@ configure_logging(settings.log_level, json=settings.environment != "development"
 log = get_logger("api")
 
 app = FastAPI(
-    title="CivicPulse API",
+    title="INDIQ API",
     version=__version__,
-    summary="Open, versioned access to India's public data: regions, datasets, provenance, comparisons and insights.",
+    summary="India, Decoded. Open, versioned access to India's public data: regions, geography, datasets, provenance, comparisons and insights.",
     description=(
+        "The API behind [INDIQ](https://github.com/AkshanshChandra/civicpulse), an open geospatial data platform for India.\n\n"
         "Public read endpoints need no authentication. Management endpoints (`POST /ingestion/*`) require an `X-API-Key` header.\n\n"
         "Every dataset carries its source, licence and attribution. Please credit the original publisher when you reuse data."
     ),
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
+    docs_url=None,  # served below with INDIQ branding
+    redoc_url=None,
     openapi_url="/api/v1/openapi.json",
     license_info={"name": "MIT (code); see each dataset for data licences"},
 )
@@ -88,6 +90,17 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
 async def unhandled(_: Request, exc: Exception) -> JSONResponse:
     log.error("unhandled_error", error_type=type(exc).__name__)
     return JSONResponse({"error": {"code": "internal_error", "message": "Something went wrong on our side."}}, status_code=500)
+
+
+@app.get("/api/docs", include_in_schema=False)
+def swagger_ui() -> HTMLResponse:
+    return get_swagger_ui_html(openapi_url=app.openapi_url, title="INDIQ API · Interactive docs", swagger_favicon_url="/favicon.svg",
+                               swagger_ui_parameters={"defaultModelsExpandDepth": 0, "docExpansion": "list"})
+
+
+@app.get("/api/redoc", include_in_schema=False)
+def redoc() -> HTMLResponse:
+    return get_redoc_html(openapi_url=app.openapi_url, title="INDIQ API · Reference", redoc_favicon_url="/favicon.svg")
 
 
 for module in (system, regions, geo, datasets, explore, insights, ingestion, export):

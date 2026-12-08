@@ -2,9 +2,9 @@
 
 The OGD API requires a personal API key (free registration at data.gov.in). With
 DATA_GOV_IN_API_KEY set, this adapter fetches metadata for the configured resources
-and registers them in the CivicPulse catalogue as discoverable datasets
+and registers them in the INDIQ catalogue as discoverable datasets
 (integration_status = 'catalogued'), with their field schema and record counts.
-Records stay at the source; dedicated adapters normalise the datasets CivicPulse
+Records stay at the source; dedicated adapters normalise the datasets INDIQ
 analyses itself.
 
 Without a key the source is listed with status 'needs_credentials'.
@@ -24,7 +24,7 @@ from ingestion.validators.report import ValidationReport
 
 API_ROOT = "https://api.data.gov.in/resource/"
 
-# Resources registered by default (id -> CivicPulse category). Verified to exist on data.gov.in.
+# Resources registered by default (id -> INDIQ category). Verified to exist on data.gov.in.
 DEFAULT_RESOURCES = {
     "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69": "air-quality",  # Real time Air Quality Index from various locations (CPCB)
 }
@@ -100,7 +100,7 @@ class DataGovInAdapter(BaseAdapter):
             ds.attribution = f"Source: {ds.provider}, via data.gov.in"
             ds.update_frequency, ds.expected_update_days = "unknown", None
             ds.geographic_levels, ds.source_format, ds.export_formats = [], "API (JSON/CSV/XML)", []
-            ds.schema_fields, ds.caveats = meta["fields"], ["Catalogued only: records are served by data.gov.in, not stored in CivicPulse."]
+            ds.schema_fields, ds.caveats = meta["fields"], ["Catalogued only: records are served by data.gov.in, not stored in INDIQ."]
             ds.integration_status, ds.record_count = "catalogued", meta["total"]
             ds.last_source_update_at, ds.last_ingested_at = meta["updated_at"], datetime.now(UTC)
             ctx.db.merge(ds)

@@ -19,7 +19,7 @@ import { CATEGORY_LABEL, formatNumber, formatPeriod, formatValue, LEVEL_LABEL } 
 
 const LOCATOR_LAYERS = new Set(['base', 'states', 'labels'])
 
-/** Everything CivicPulse holds for one region: latest values, history (within the global date range), sub-regions and sources. */
+/** Everything INDIQ holds for one region: latest values, history (within the global date range), sub-regions and sources. */
 export default function RegionDashboard() {
   const { id = '' } = useParams()
   const region = useRegion(id)
@@ -36,7 +36,7 @@ export default function RegionDashboard() {
     if (!r) return
     setRegion({ id: r.id, name: r.name, level: r.level })
     push({ id: r.id, name: r.name, level: r.level })
-    document.title = `${r.name} · CivicPulse`
+    document.title = `${r.name} · INDIQ`
   }, [r, setRegion, push])
   useEffect(() => {
     if (boundary.data) setTimeout(() => mapRef.current?.fitBbox(boundary.data!.bbox, { maxZoom: 8 }), 300)
@@ -87,7 +87,7 @@ export default function RegionDashboard() {
             <PanelHeader title={<span id="latest-h">Latest values</span>} description="Most recent stored observation of each indicator" />
             {indicators.isLoading ? <div className="grid gap-3 p-4 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>
               : indicators.isError ? <ErrorState error={indicators.error} className="m-4" onRetry={() => indicators.refetch()} />
-                : !indicators.data?.length ? <EmptyState title="No indicator values stored" className="m-4">CivicPulse has no observations for this region yet.</EmptyState>
+                : !indicators.data?.length ? <EmptyState title="No indicator values stored" className="m-4">INDIQ has no observations for this region yet.</EmptyState>
                   : (
                     <motion.ul variants={stagger} initial="initial" animate="animate" className="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-3">
                       {indicators.data.map((it) => (

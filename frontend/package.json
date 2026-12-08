@@ -1,7 +1,7 @@
 {
-  "name": "civicpulse-frontend",
+  "name": "indiq-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -42,5 +42,6 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^4.1.12"
-  }
+  },
+  "description": "INDIQ (India, Decoded.): web app for maps, regional analytics and open datasets"
 }

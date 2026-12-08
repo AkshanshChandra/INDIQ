@@ -1,9 +1,9 @@
 /**
- * MapLibre style for CivicPulse.
+ * MapLibre style for INDIQ.
  *
  * Base map: OpenMapTiles-schema vector tiles from OpenFreeMap (OpenStreetMap data, ODbL; no key, no cookies).
  * We deliberately do NOT draw the basemap's `boundary` layer or its country/state labels. International and
- * state boundaries come only from the boundary datasets CivicPulse ingests (see docs/adr/0005-basemap.md).
+ * state boundaries come only from the boundary datasets INDIQ ingests (see docs/adr/0005-basemap-without-borders.md).
  *
  * Every colour is a theme token here so dark and light maps stay consistent with the rest of the UI.
  */

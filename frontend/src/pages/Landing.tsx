@@ -87,10 +87,10 @@ function Hero() {
             {stations.data ? <>Live: <span className="num text-ink-1">{stations.data.features.length}</span> CPCB stations · {timeAgo(stations.data.latest)}</> : 'Connecting to live data…'}
           </motion.p>
           <motion.h1 variants={rise} className="max-w-[13ch] text-[44px] leading-[1.02] font-semibold tracking-[-0.035em] text-ink-1 sm:text-[56px] lg:text-[64px]">
-            India, Explained Through Data.
+            India, <span className="text-accent">Decoded.</span>
           </motion.h1>
-          <motion.p variants={rise} className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-ink-2">
-            Explore public datasets, uncover regional insights, and understand the numbers shaping India's future.
+          <motion.p variants={rise} className="mt-5 max-w-[48ch] text-[17px] leading-relaxed text-ink-2">
+            INDIQ turns India's public data into maps you can question. Explore air quality, rainfall and population by state and district, compare regions, and trace every number back to its official source.
           </motion.p>
           <motion.div variants={rise} className="mt-8 flex flex-wrap gap-3">
             <Link to="/explore" className={buttonClass('primary', 'lg')}>Explore the Data <ArrowRight size={16} aria-hidden /></Link>
@@ -258,7 +258,7 @@ function HowItWorks() {
   return (
     <section className="border-y border-line bg-surface-1/40">
       <div className="mx-auto max-w-[1240px] px-5 py-20">
-        <Reveal><SectionHead eyebrow="How CivicPulse works" title="A pipeline you can audit." /></Reveal>
+        <Reveal><SectionHead eyebrow="How INDIQ works" title="A pipeline you can audit." /></Reveal>
         <ol className="grid gap-px overflow-hidden rounded-[12px] border border-line bg-line md:grid-cols-4">
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative bg-surface-1 p-6">
@@ -282,7 +282,7 @@ function Transparency() {
       <Reveal>
         <p className="eyebrow mb-2 text-accent">Data transparency</p>
         <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink-1 md:text-[34px]">Every dataset carries a passport.</h2>
-        <p className="mt-3 text-[15px] text-ink-2">Original source, licence, coverage, schema, validation results, version history and a quality score with its formula shown. The score is CivicPulse's own heuristic and never an official rating.</p>
+        <p className="mt-3 text-[15px] text-ink-2">Original source, licence, coverage, schema, validation results, version history and a quality score with its formula shown. The score is INDIQ's own heuristic and never an official rating.</p>
         <ul className="mt-6 space-y-2.5 text-[14px] text-ink-2">
           {['Checksummed raw files kept for every version', 'Missing and rejected rows reported, with reasons', 'Geographic substitutions explained in place'].map((t) => (
             <li key={t} className="flex gap-2.5"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />{t}</li>

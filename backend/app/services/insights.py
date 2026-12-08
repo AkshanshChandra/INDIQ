@@ -113,7 +113,7 @@ def monsoon_anomalies(db: Session, level: str, limit: int | None) -> list[Draft]
                       "baseline_years": base_years, "departure_pct": round(dep, 1), "category": cat,
                       "series": [{"year": y, "value": round(v, 1)} for y, v in zip(s["years"], s["values"], strict=True)]},
             method=(f"Departure = (JJAS total in {latest_y} − mean of JJAS totals for {base_years[0]}–{base_years[-1]}) ÷ that mean. "
-                    "The baseline is the years stored in CivicPulse, not IMD's 1971–2020 long-period average, so categories are indicative. "
+                    "The baseline is the years stored in INDIQ, not IMD's 1971–2020 long-period average, so categories are indicative. "
                     f"Requires ≥{MIN_BASELINE_YEARS} baseline years; |departure| < 20% is not reported."),
         ))
     drafts.sort(key=lambda d: -d.magnitude)
@@ -218,7 +218,7 @@ def aqi_hotspots(db: Session) -> list[Draft]:
         evidence={"observed_at": latest.isoformat(), "cities_reporting": len(rows), "cities_above_300": len(severe),
                   "ranking": [{"region_id": r.id, "name": r.name, "state": r.state, "aqi": round(float(r.aqi), 1), "stations": r.n} for r in top]},
         method=("Mean of station AQI values per CPCB city at the latest common hour, using stations with quality flag 'ok'. "
-                "City means are CivicPulse calculations, not official CPCB bulletins."),
+                "City means are INDIQ calculations, not official CPCB bulletins."),
     )]
     return drafts
 

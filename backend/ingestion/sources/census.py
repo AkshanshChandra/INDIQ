@@ -60,10 +60,10 @@ INDICATORS = [
      "description": "Number of households.", "methodology": "As published in Table A-01 (Total row)."},
     {**_IND, "id": "sex_ratio", "name": "Sex ratio (Census 2011)", "short_name": "Sex ratio", "unit": "females/1000 males",
      "comparability_key": "sex_ratio", "aggregation": "mean", "higher_is": "neutral", "sort_order": 3,
-     "description": "Females per 1,000 males.", "methodology": "Computed by CivicPulse as 1000 × females ÷ males from A-01."},
+     "description": "Females per 1,000 males.", "methodology": "Computed by INDIQ as 1000 × females ÷ males from A-01."},
     {**_IND, "id": "urban_share", "name": "Urban population share (Census 2011)", "short_name": "Urban share", "unit": "%",
      "comparability_key": "urban_share_pct", "aggregation": "mean", "higher_is": "neutral", "sort_order": 4,
-     "description": "Share of the population living in statutory and census towns.", "methodology": "Computed by CivicPulse as 100 × urban persons ÷ total persons from A-01."},
+     "description": "Share of the population living in statutory and census towns.", "methodology": "Computed by INDIQ as 100 × urban persons ÷ total persons from A-01."},
 ]
 
 
@@ -116,7 +116,7 @@ class Census2011Adapter(BaseAdapter):
         "summary": "Population, density, households, sex ratio and urbanisation for India, every state/UT and district, from Census 2011.",
         "description": (
             "Table A-01 of the 2011 Census reports villages, towns, households, population (by sex, rural/urban) and area for India, "
-            "each state/UT and each 2011 district. CivicPulse maps these figures to today's regions only where the boundary has not "
+            "each state/UT and each 2011 district. INDIQ maps these figures to today's regions only where the boundary has not "
             "changed materially since 2011, which it checks by comparing published area with polygon area."
         ),
         "category": "demographics",
@@ -140,11 +140,11 @@ class Census2011Adapter(BaseAdapter):
         ),
         "caveats": [
             "Census 2011 is the most recent completed census; the 2021 round was postponed. These figures are 15 years old.",
-            "Districts created or redrawn after 2011 have no Census 2011 value in CivicPulse.",
+            "Districts created or redrawn after 2011 have no Census 2011 value in INDIQ.",
             "Area-check tolerance is ±20% because of polygon simplification and differences in how area is measured.",
         ],
         "schema_fields": [
-            {"name": "region_id", "type": "string", "description": "Current CivicPulse region (or former 2011 state)"},
+            {"name": "region_id", "type": "string", "description": "Current INDIQ region (or former 2011 state)"},
             {"name": "indicator", "type": "string", "description": "population_total, population_density, households_total, sex_ratio, urban_share"},
             {"name": "value", "type": "number", "description": "Indicator value"},
             {"name": "census_code", "type": "string", "description": "2011 state/district code"},

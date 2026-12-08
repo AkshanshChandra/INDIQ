@@ -61,7 +61,7 @@ def export_csv(dataset: str, indicator: str | None = None, region: str | None = 
     def rows():  # noqa: ANN202
         buf = io.StringIO()
         writer = csv.writer(buf)
-        buf.write(f"# {ds.title}\n# {ds.attribution}\n# Licence: {ds.license_name}. Exported from CivicPulse {datetime.now().date()}\n")
+        buf.write(f"# {ds.title}\n# {ds.attribution}\n# Licence: {ds.license_name}. Exported from INDIQ {datetime.now().date()}\n")
         writer.writerow(COLUMNS)
         for r in result:
             writer.writerow([safe_cell(v.isoformat() if isinstance(v, datetime) else v) for v in r])
@@ -71,7 +71,7 @@ def export_csv(dataset: str, indicator: str | None = None, region: str | None = 
                 buf.truncate()
         yield buf.getvalue()
 
-    name = f"civicpulse_{dataset}{'_' + indicator if indicator else ''}{'_' + region if region else ''}.csv"
+    name = f"indiq_{dataset}{'_' + indicator if indicator else ''}{'_' + region if region else ''}.csv"
     return StreamingResponse(rows(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
@@ -90,5 +90,5 @@ def export_json(dataset: str, indicator: str | None = None, region: str | None =
             first = False
         yield "]}"
 
-    name = f"civicpulse_{dataset}{'_' + indicator if indicator else ''}{'_' + region if region else ''}.json"
+    name = f"indiq_{dataset}{'_' + indicator if indicator else ''}{'_' + region if region else ''}.json"
     return StreamingResponse(body(), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{name}"'})

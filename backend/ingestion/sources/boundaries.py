@@ -41,7 +41,7 @@ class BoundariesAdapter(BaseAdapter):
     datasets = [{
         "id": "india-admin-boundaries",
         "title": "India administrative boundaries (states and districts)",
-        "summary": "State/UT and district polygons used for every map, spatial join and aggregation in CivicPulse.",
+        "summary": "State/UT and district polygons used for every map, spatial join and aggregation in INDIQ.",
         "description": (
             "36 state and union-territory polygons (DataMeet India community, reflecting the 2019-2020 reorganisations into Ladakh "
             "and Dadra and Nagar Haveli and Daman and Diu) and district polygons (Pathways Data / Local Government Directory, 2021). "
@@ -71,7 +71,7 @@ class BoundariesAdapter(BaseAdapter):
             "District boundaries represent 2021; districts created since then are not shown separately.",
         ],
         "schema_fields": [
-            {"name": "region_id", "type": "string", "description": "CivicPulse region id"},
+            {"name": "region_id", "type": "string", "description": "INDIQ region id"},
             {"name": "name", "type": "string", "description": "Region name as published"},
             {"name": "level", "type": "string", "description": "state or district"},
             {"name": "geometry", "type": "MultiPolygon", "description": "WGS84 polygon"},

@@ -48,10 +48,15 @@ export function TimelineControl({ periods, value, granularity, from, to, onChang
   const step = (d: number) => { const n = visible[at + d]; if (n) onChange(n) }
   // Tick labels: every period when few, otherwise evenly thinned; long monthly series get one label per year.
   const yearly = granularity === 'month' && visible.length > 24
-  const pool = yearly ? visible.filter((p) => new Date(p).getUTCMonth() === 0) : visible
-  const every = Math.ceil(pool.length / (yearly ? 7 : 8))
-  const ticks = pool.length <= (yearly ? 7 : 12) ? pool : pool.filter((_, i) => i % every === 0)
-  const tickLabel = (p: string) => granularity === 'hour' ? formatDate(p, { hour: '2-digit', minute: '2-digit', hour12: false })
+  // Hourly data spanning several days gets one tick per day (the slider label always shows the exact hour).
+  const day = (p: string) => formatDate(p, { day: 'numeric', month: 'short' })
+  const multiDay = granularity === 'hour' && new Set(visible.map(day)).size > 1
+  const pool = yearly ? visible.filter((p) => new Date(p).getUTCMonth() === 0)
+    : multiDay ? visible.filter((p, i) => i === 0 || day(visible[i - 1]) !== day(p)) : visible
+  const every = Math.ceil(pool.length / (yearly ? 7 : multiDay ? 5 : 8))
+  const ticks = pool.length <= (yearly ? 7 : multiDay ? 5 : 12) ? pool : pool.filter((_, i) => i % every === 0)
+  const tickLabel = (p: string, i: number) => granularity === 'hour'
+    ? `${i === 0 || day(ticks[i - 1]) !== day(p) ? `${day(p)} ` : ''}${formatDate(p, { hour: '2-digit', minute: '2-digit', hour12: false })}`
     : granularity === 'month' && !yearly ? formatDate(p, { month: 'short' }) : String(new Date(p).getUTCFullYear())
 
   return (
@@ -73,10 +78,10 @@ export function TimelineControl({ periods, value, granularity, from, to, onChang
           <input id={`${id}-slider`} type="range" min={0} max={visible.length - 1} step={1} value={at} onChange={(e) => onChange(visible[Number(e.target.value)])}
             aria-label="Observation period" aria-valuetext={label(visible[at])} className="timeline-range w-full cursor-pointer accent-[var(--accent)]" />
           <div className="num relative -mt-0.5 hidden h-3 text-[9.5px] text-ink-3 sm:block" aria-hidden>
-            {ticks.map((p) => {
+            {ticks.map((p, ti) => {
               const i = visible.indexOf(p)
               const pct = visible.length > 1 ? (i / (visible.length - 1)) * 100 : 0
-              return <span key={p} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `calc(8px + (100% - 16px) * ${pct / 100})` }}>{tickLabel(p)}</span>
+              return <span key={p} className={clsx('absolute whitespace-nowrap', ti === 0 && pct === 0 ? '' : pct === 100 ? '-translate-x-full' : '-translate-x-1/2')} style={{ left: pct === 0 ? 0 : pct === 100 ? '100%' : `calc(8px + (100% - 16px) * ${pct / 100})` }}>{tickLabel(p, ti)}</span>
             })}
           </div>
         </div>

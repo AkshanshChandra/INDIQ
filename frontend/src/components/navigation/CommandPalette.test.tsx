@@ -45,7 +45,7 @@ describe('CommandPalette', () => {
   it('offers suggestions before typing and is accessible', async () => {
     mockFetch({})
     renderWithProviders(<CommandPalette open onClose={() => {}} />)
-    expect(screen.getByRole('dialog', { name: 'Search CivicPulse' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Search INDIQ' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Rainfall' })).toBeInTheDocument()
     expect(await axeViolations(document.body)).toEqual([])
   })

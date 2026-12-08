@@ -5,6 +5,7 @@ import { buttonClass } from '@/components/ui/Button'
 import { GithubMark } from '@/components/ui/GithubMark'
 import { Logo } from '@/components/navigation/Logo'
 import { REPO_URL } from '@/components/navigation/Sidebar'
+import { BRAND } from '@/brand'
 import { useTheme } from '@/contexts/ThemeContext'
 
 const LINKS = [
@@ -15,12 +16,14 @@ const LINKS = [
   { to: '/developers', label: 'API' },
 ]
 
+const COPYRIGHT_YEAR = new Date().getFullYear()
+
 export function PublicNav() {
   const { theme, toggle } = useTheme()
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-6 px-5">
-        <Link to="/" aria-label="CivicPulse home"><Logo /></Link>
+        <Link to="/" aria-label="INDIQ home"><Logo /></Link>
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
           {LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} className="rounded-md px-2.5 py-1.5 text-[13.5px] text-ink-2 transition-colors hover:text-ink-1">{l.label}</NavLink>
@@ -46,8 +49,9 @@ export function Footer() {
       <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <Logo />
-          <p className="mt-3 max-w-xs text-[13px] text-ink-3">Understand India. Through Data. An open-source platform for exploring India's public datasets with full provenance.</p>
-          <p className="mt-4 text-[12px] text-ink-3">Code: MIT licence. Data: see each dataset's licence and attribution.</p>
+          <p className="mt-3 text-[14px] font-medium text-ink-1">{BRAND.tagline}</p>
+          <p className="mt-1.5 max-w-xs text-[13px] text-ink-3">An open geospatial data platform for India: interactive maps, regional analytics and public datasets, with the source of every number.</p>
+          <p className="mt-4 text-[12px] text-ink-3">© {COPYRIGHT_YEAR} INDIQ contributors · Code: MIT licence · Data: see each dataset's licence and attribution.</p>
         </div>
         {[
           { title: 'Product', links: [['Overview', '/dashboard'], ['Explore India', '/explore'], ['Datasets', '/datasets'], ['Comparison Studio', '/compare'], ['Insights', '/insights']] },

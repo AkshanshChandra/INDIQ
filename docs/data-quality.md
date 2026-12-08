@@ -1,6 +1,6 @@
-# The CivicPulse quality score
+# The INDIQ quality score
 
-A transparent heuristic from 0 to 100, computed by CivicPulse from its own validation of the latest version of each dataset.
+A transparent heuristic from 0 to 100, computed by INDIQ from its own validation of the latest version of each dataset.
 **It is not an official rating by any government body or data publisher.** Implementation: `backend/app/services/quality.py`.
 
 | Component | Weight | Definition |

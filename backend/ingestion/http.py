@@ -12,9 +12,10 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app import __version__
 from app.core.config import get_settings
 
-USER_AGENT = "CivicPulse/0.1 (+https://github.com/civicpulse/civicpulse; open-data ingestion)"
+USER_AGENT = f"INDIQ/{__version__} (+https://github.com/AkshanshChandra/civicpulse; open-data ingestion)"
 RETRY_STATUS = {429, 500, 502, 503, 504}
 
 

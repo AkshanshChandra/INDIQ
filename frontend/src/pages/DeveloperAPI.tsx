@@ -21,6 +21,15 @@ const GROUPS: { title: string; endpoints: { method: 'GET' | 'POST'; path: string
     { method: 'GET', path: '/regions/{id}/series', desc: 'Time series for one indicator (start, end optional).', example: '/regions/in/series?indicator=rainfall_jjas' },
     { method: 'GET', path: '/regions/{id}/datasets', desc: 'Datasets with records for the region.', example: '/regions/in-dl/datasets' },
   ] },
+  { title: 'Geography & maps', endpoints: [
+    { method: 'GET', path: '/geo/states', desc: 'State/UT boundaries as GeoJSON. Filters: bbox, ids; geometry=simplified|full|point|none. Paginated.', example: '/geo/states?geometry=none&page_size=3' },
+    { method: 'GET', path: '/geo/districts', desc: 'District boundaries as GeoJSON. Filters: bbox, state, ids; geometry as above. Paginated.', example: '/geo/districts?state=in-ga&geometry=point' },
+    { method: 'GET', path: '/geo/boundaries/{id}', desc: 'One region at full resolution, with bounding box, label point and boundary provenance.', example: '/geo/boundaries/in-ga-north-goa?simplify=0.01' },
+    { method: 'GET', path: '/geo/indicators', desc: 'Mappable layers and their stored periods; layers without data are reported unavailable.', example: '/geo/indicators' },
+    { method: 'GET', path: '/geo/choropleth', desc: 'Values per region for the latest period at or before date; start/end, state, bbox; legend classes and value_type.', example: '/geo/choropleth?indicator=rainfall_jjas&level=state&date=2020-09-30T00:00:00Z' },
+    { method: 'GET', path: '/geo/observations', desc: 'Station readings at a snapshot as GeoJSON points. Filters: date, bbox, state, district. Paginated.', example: '/geo/observations?indicator=aqi&state=in-ga' },
+    { method: 'GET', path: '/geo/tiles/{level}/{z}/{x}/{y}.pbf', desc: 'State or district polygons as Mapbox Vector Tiles (layer "regions").' },
+  ] },
   { title: 'Datasets', endpoints: [
     { method: 'GET', path: '/datasets', desc: 'Catalogue search. Filters: q, category, state, district, source, format, frequency, status, start, end. Sort: updated|records|quality|title.', example: '/datasets?category=climate' },
     { method: 'GET', path: '/datasets/{id}', desc: 'Dataset Passport: metadata, provenance, schema, quality.', example: '/datasets/imd-rainfall-gridded' },
@@ -78,7 +87,7 @@ function TryIt({ example }: { example: string }) {
 export default function DeveloperAPI() {
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Developers" title="CivicPulse REST API"
+      <PageHeader eyebrow="Developers" title="INDIQ REST API"
         description="Versioned, documented and free to read. Responses are JSON; errors use a consistent { error: { code, message } } shape."
         actions={<a href="/api/docs" className={buttonClass('primary', 'md')}>OpenAPI explorer <ExternalLink size={13} aria-hidden /></a>} />
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -115,7 +124,7 @@ export default function DeveloperAPI() {
           </section>
           <section className="panel p-4 text-[13px] text-ink-2">
             <h2 className="mb-2 text-[13.5px] font-semibold text-ink-1">Attribution</h2>
-            <p>CivicPulse code is MIT-licensed. Data keeps its publisher's licence: always credit the source shown in each dataset's <code className="num">attribution</code> field.</p>
+            <p>INDIQ code is MIT-licensed. Data keeps its publisher's licence: always credit the source shown in each dataset's <code className="num">attribution</code> field.</p>
           </section>
         </aside>
       </div>

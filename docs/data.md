@@ -1,13 +1,13 @@
 # Data sources, methods and coverage
 
-Every source below was checked for accessibility and terms on **5 December 2026** before integration. Nothing in CivicPulse is typed in by hand: all values come from these files and feeds.
+Every source below was checked for accessibility and terms on **5 December 2026** before integration. Nothing in INDIQ is typed in by hand: all values come from these files and feeds.
 
 ## Integrated sources
 
 | Dataset | Publisher | Access | Licence / terms | Coverage | Refresh |
 |---|---|---|---|---|---|
 | Real-time AQI (CAAQMS) | Central Pollution Control Board | Public XML feed `airquality.cpcb.gov.in/caaqms/rss_feed`, no key | Government Open Data License – India (same data is data.gov.in resource `3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69`) | ~570 stations, ~290 cities, 30+ states/UTs | Hourly (worker, minute 25) |
-| Gridded daily rainfall 0.25° | IMD, Climate Research & Services, Pune | Public NetCDF download (POST `RF25=<year>`), no registration | Open download with attribution; cite Pai et al. 2014. Check IMD's data policy before commercial redistribution | 1901 to the latest complete year; CivicPulse loads `RAINFALL_YEARS` (default 2015–2025) | Monthly check for a new year |
+| Gridded daily rainfall 0.25° | IMD, Climate Research & Services, Pune | Public NetCDF download (POST `RF25=<year>`), no registration | Open download with attribution; cite Pai et al. 2014. Check IMD's data policy before commercial redistribution | 1901 to the latest complete year; INDIQ loads `RAINFALL_YEARS` (default 2015–2025) | Monthly check for a new year |
 | Census 2011 Table A-01 | Office of the Registrar General & Census Commissioner | Public XLSX from the NADA catalogue (id 42526) | Government of India open data, attribution required | India, 35 states/UTs, 640 districts (2011 boundaries) | Static (decennial) |
 | Administrative boundaries | DataMeet (states), Pathways Data / LGD (districts), via geoBoundaries gbOpen | Public API | CC BY 2.5 IN (states), ODbL 1.0 (districts) | 36 states/UTs, 735 districts (2021) | Static |
 
@@ -31,13 +31,13 @@ The base map draws no borders and no country or state names. See [ADR 0005](adr/
 * Stored: station AQI and pollutant **sub-indices** (0–500 NAQI scale) exactly as published, with the timestamp (IST) of each station's `lastupdate`.
 * Not stored as values: the feed's Min/Max/Avg pollutant numbers. Their units are not documented and do not match the sub-indices, so they are kept only as raw attributes.
 * Stations are joined to districts with `ST_DWithin(…, 0.1°)` ordered by distance (exact containment first; coastal stations just outside a simplified polygon still match).
-* City, district and state values are **CivicPulse means of station AQIs** at a common hour, labelled as such. They are not official CPCB bulletins.
+* City, district and state values are **INDIQ means of station AQIs** at a common hour, labelled as such. They are not official CPCB bulletins.
 * Observations more than 24 h old at poll time are flagged `stale`.
 
 ### Rainfall (IMD)
 * Daily grids (mm, rainfall day ending 08:30 IST) are summed per cell into monthly, June–September (JJAS) and annual totals. A cell-period with any missing day is excluded.
 * A region's value is the **unweighted mean** of the totals of cells whose centres fall in its polygon, published only when ≥50% of those cells have data. Districts too small to contain a cell centre use the nearest valid cell and are flagged `estimated` (35 districts, e.g. Mumbai City).
-* **Validation against IMD's published figures:** CivicPulse's all-India JJAS total for 2024 is 942 mm; IMD reported 934.8 mm (108% of LPA). The 0.8% difference comes from unweighted cell means and land-mask differences.
+* **Validation against IMD's published figures:** INDIQ's all-India JJAS total for 2024 is 942 mm; IMD reported 934.8 mm (108% of LPA). The 0.8% difference comes from unweighted cell means and land-mask differences.
 
 ### Census 2011
 * Total/Rural/Urban rows from A-01. Sex ratio (females per 1,000 males) and urban share are derived.

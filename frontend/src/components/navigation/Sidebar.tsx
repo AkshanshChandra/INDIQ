@@ -8,10 +8,11 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { spring } from '@/animations/motion'
 import { useHealth } from '@/api/hooks'
 
+import { BRAND } from '@/brand'
 import { Logo } from './Logo'
 import { NAV_ITEMS } from './nav'
 
-export const REPO_URL = 'https://github.com/civicpulse/civicpulse'
+export const REPO_URL = BRAND.repoUrl
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation()
@@ -19,7 +20,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="Primary" className="flex h-full flex-col">
       <div className="flex h-14 items-center border-b border-line px-4">
-        <NavLink to="/" onClick={onNavigate} aria-label="CivicPulse home"><Logo /></NavLink>
+        <NavLink to="/" onClick={onNavigate} aria-label="INDIQ home"><Logo /></NavLink>
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => {

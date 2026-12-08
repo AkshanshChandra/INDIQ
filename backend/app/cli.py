@@ -1,4 +1,4 @@
-"""CivicPulse command-line interface.
+"""INDIQ command-line interface.
 
   python -m app.cli ingest geoboundaries
   python -m app.cli bootstrap            # all public sources, in dependency order
@@ -16,7 +16,7 @@ from app.core.logging import configure_logging
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="civicpulse")
+    parser = argparse.ArgumentParser(prog="indiq")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_ing = sub.add_parser("ingest", help="run one adapter now")
     p_ing.add_argument("adapter")

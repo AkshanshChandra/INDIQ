@@ -5,10 +5,10 @@ Please **do not** open a public issue. Use GitHub's private vulnerability report
 
 ## Scope
 In scope: the API, ingestion workers (SSRF, XML/CSV parsing, uploads), authentication of management endpoints, the web frontend (XSS, CSP), and container configuration.
-Out of scope: the accuracy of upstream government data (report that to the publisher, or open an ordinary issue if CivicPulse misrepresents it), and denial of service by sheer request volume.
+Out of scope: the accuracy of upstream government data (report that to the publisher, or open an ordinary issue if INDIQ misrepresents it), and denial of service by sheer request volume.
 
 ## Supported versions
-Only the latest `main` is supported while CivicPulse is pre-1.0.
+Only the latest `main` is supported while INDIQ is pre-1.0.
 
 ## Hardening summary
 See [docs/operations.md](docs/operations.md#security-notes).

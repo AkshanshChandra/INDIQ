@@ -2,17 +2,51 @@
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CivicPulse: explore India's public data — air quality, rainfall, population and more — with full provenance." />
+    <title>INDIQ — India, Decoded.</title>
+    <meta name="description" content="INDIQ is an open geospatial data platform for India: interactive maps, regional analytics and public datasets on air quality, rainfall and population, with the source of every number." />
+    <meta name="application-name" content="INDIQ" />
     <meta name="theme-color" content="#070b14" />
-    <title>CivicPulse — Understand India. Through Data.</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Social previews. Crawlers need absolute URLs: replace the image path with your deployed origin if you host INDIQ publicly. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="INDIQ" />
+    <meta property="og:title" content="INDIQ — India, Decoded." />
+    <meta property="og:description" content="Explore India's public data through interactive maps, regional analytics and datasets, with the source of every number." />
+    <meta property="og:image" content="/brand/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="INDIQ logo with the tagline India, Decoded." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="INDIQ — India, Decoded." />
+    <meta name="twitter:description" content="Explore India's public data through interactive maps, regional analytics and datasets, with the source of every number." />
+    <meta name="twitter:image" content="/brand/og-image.png" />
     <script>
       try { var q = new URLSearchParams(location.search).get('theme'); if (q === 'light' || q === 'dark') localStorage.setItem('cp-theme', q); var t = localStorage.getItem('cp-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch (e) {}
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Boot screen, replaced when the app mounts. -->
+      <div class="boot" role="status" aria-label="Loading INDIQ">
+        <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true">
+          <path d="M14.6 2.2 28.6 11.2 16.4 29.8 3.4 12.6Z" fill="#2cc7db" fill-opacity=".12" stroke="#2cc7db" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M3.4 12.6 15.6 14.2 28.6 11.2M14.6 2.2 15.6 14.2 16.4 29.8" fill="none" stroke="#2cc7db" stroke-width="1.2" stroke-opacity=".6" stroke-linecap="round" />
+          <circle class="boot-node" cx="15.6" cy="14.2" r="2.6" fill="#2cc7db" />
+        </svg>
+      </div>
+    </div>
+    <style>
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #070b14; }
+      html[data-theme='light'] .boot { background: #f6f5f1; }
+      .boot-node { transform-origin: 15.6px 14.2px; animation: boot 1.2s ease-in-out infinite; }
+      @keyframes boot { 50% { opacity: .35; transform: scale(.7); } }
+      @media (prefers-reduced-motion: reduce) { .boot-node { animation: none; } }
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

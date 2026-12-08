@@ -9,9 +9,9 @@
 ## Backups
 ```bash
 # nightly logical backup (keep raw-file cache separately or re-fetch it)
-docker compose exec -T db pg_dump -U civicpulse -Fc civicpulse > civicpulse-$(date +%F).dump
+docker compose exec -T db pg_dump -U civicpulse -Fc civicpulse > indiq-$(date +%F).dump
 # restore into an empty database
-docker compose exec -T db pg_restore -U civicpulse -d civicpulse --clean --if-exists < civicpulse-2026-12-05.dump
+docker compose exec -T db pg_restore -U civicpulse -d civicpulse --clean --if-exists < indiq-2026-12-05.dump
 ```
 Raw source files are archived (gzip, content-addressed by SHA-256) in the `datacache` volume under `raw/<dataset>/`. Back it up too if you need to re-process past versions offline.
 

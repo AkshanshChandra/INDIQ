@@ -1,7 +1,7 @@
 """IMD high-resolution (0.25° x 0.25°) daily gridded rainfall, 1901 onward.
 
 Freely downloadable from IMD Pune without registration. Gauge-based observational
-product (Pai et al., 2014). CivicPulse aggregates it to districts, states and India.
+product (Pai et al., 2014). INDIQ aggregates it to districts, states and India.
 """
 
 import hashlib
@@ -63,7 +63,7 @@ class ImdGriddedRainfallAdapter(BaseAdapter):
         "summary": "Monthly, monsoon-season and annual rainfall for every district and state, derived from IMD's gauge-based gridded data.",
         "description": (
             "IMD's high-resolution daily gridded rainfall dataset interpolates observations from about 6,955 rain gauges onto a 0.25° grid "
-            "(Pai et al., 2014). CivicPulse downloads the yearly NetCDF files and aggregates them to calendar months, the June–September "
+            "(Pai et al., 2014). INDIQ downloads the yearly NetCDF files and aggregates them to calendar months, the June–September "
             "southwest monsoon season and calendar years, for India, each state/UT and each district."
         ),
         "category": "climate",
@@ -89,7 +89,7 @@ class ImdGriddedRainfallAdapter(BaseAdapter):
         "caveats": [
             "Gridded values are interpolated from gauges, so small districts (e.g. Mumbai City) are represented by one or a few 27 km cells.",
             "Region means are unweighted by cell area; cell area varies by under 4% within a typical state.",
-            "These are CivicPulse aggregations of IMD data, not IMD's official district rainfall statistics.",
+            "These are INDIQ aggregations of IMD data, not IMD's official district rainfall statistics.",
         ],
         "schema_fields": [
             {"name": "region_id", "type": "string", "description": "District, state or country id"},

@@ -7,7 +7,7 @@ from defusedxml import ElementTree
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
-# CPCB pollutant ids -> CivicPulse indicator ids (all on the CPCB NAQI 0-500 scale)
+# CPCB pollutant ids -> INDIQ indicator ids (all on the CPCB NAQI 0-500 scale)
 POLLUTANT_INDICATORS = {
     "PM2.5": "pm25_subindex", "PM10": "pm10_subindex", "NO2": "no2_subindex", "SO2": "so2_subindex",
     "CO": "co_subindex", "OZONE": "o3_subindex", "NH3": "nh3_subindex",

@@ -1,6 +1,6 @@
 # Architecture
 
-CivicPulse is a small set of services around one PostgreSQL + PostGIS database.
+INDIQ is a small set of services around one PostgreSQL + PostGIS database.
 
 ```mermaid
 flowchart LR

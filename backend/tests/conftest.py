@@ -17,7 +17,7 @@ os.environ["REDIS_URL"] = ""
 os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
 os.environ["ADMIN_TOKEN"] = "test-admin-token"
 os.environ["SCHEDULER_ENABLED"] = "false"
-os.environ.setdefault("DATA_CACHE_DIR", "/tmp/civicpulse-test-cache")
+os.environ.setdefault("DATA_CACHE_DIR", "/tmp/indiq-test-cache")
 
 IST = timezone(timedelta(hours=5, minutes=30))
 

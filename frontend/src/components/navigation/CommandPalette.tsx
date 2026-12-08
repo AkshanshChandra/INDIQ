@@ -56,7 +56,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {open && (
         <motion.div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-3 pt-[12vh] backdrop-blur-[2px]"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} onMouseDown={close}>
-          <motion.div role="dialog" aria-modal="true" aria-label="Search CivicPulse" onMouseDown={(e) => e.stopPropagation()}
+          <motion.div role="dialog" aria-modal="true" aria-label="Search INDIQ" onMouseDown={(e) => e.stopPropagation()}
             initial={{ opacity: 0, y: -8, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.18 } }} exit={{ opacity: 0, scale: 0.99, transition: { duration: 0.1 } }}
             className="panel w-full max-w-[620px] overflow-hidden">
             <div className="flex items-center gap-2.5 border-b border-line px-4">

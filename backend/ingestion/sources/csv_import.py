@@ -1,12 +1,12 @@
 """Manual CSV import for datasets without an API (admin-only).
 
 Expected columns (header row, UTF-8):
-  region_id      CivicPulse region id (e.g. in-mh-pune)   — or —
+  region_id      INDIQ region id (e.g. in-mh-pune)   — or —
   region_name    + optional state (name or id) for name matching
   period         YYYY, YYYY-MM or YYYY-MM-DD
   value          number (blank = missing)
 
-The uploader declares provenance (title, provider, licence, source URL); CivicPulse
+The uploader declares provenance (title, provider, licence, source URL); INDIQ
 labels the dataset as user-imported and validates every row.
 """
 
@@ -62,8 +62,8 @@ class CsvImportAdapter(BaseAdapter):
     source = {
         "id": "manual-import",
         "name": "Manual CSV imports",
-        "provider": "Uploaded by CivicPulse administrators",
-        "homepage_url": "https://github.com/civicpulse/civicpulse/blob/main/docs/data.md#manual-csv-import",
+        "provider": "Uploaded by INDIQ administrators",
+        "homepage_url": "https://github.com/AkshanshChandra/civicpulse/blob/main/docs/data.md#manual-csv-import",
         "access_method": "manual",
         "requires_credentials": False,
         "terms_notes": "Provenance and licence are declared by the uploader and shown on the dataset page.",

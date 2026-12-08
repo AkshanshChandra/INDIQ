@@ -143,7 +143,7 @@ export default function Datasets() {
               <div className="panel overflow-hidden" aria-busy={datasets.isFetching}>
                 {datasets.isLoading ? <SkeletonRows rows={4} className="p-4" /> : datasets.data?.items.length ? datasets.data.items.map((d) => <DatasetRow key={d.id} d={d} />) : (
                   <EmptyState title="No datasets match these filters" className="m-4" action={<Button size="sm" onClick={clearAll}>Clear filters</Button>}>
-                    Try removing a filter. CivicPulse currently integrates air quality, rainfall, census and boundary data, and new sources are added through adapters.
+                    Try removing a filter. INDIQ currently integrates air quality, rainfall, census and boundary data, and new sources are added through adapters.
                   </EmptyState>
                 )}
               </div>

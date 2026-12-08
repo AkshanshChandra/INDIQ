@@ -1,4 +1,4 @@
-# Contributing to CivicPulse
+# Contributing to INDIQ
 
 Thanks for helping make India's public data easier to use. Contributions of every size are welcome: a typo fix, a new data source, a better chart.
 

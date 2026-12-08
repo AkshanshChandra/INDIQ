@@ -16,7 +16,7 @@ export default function Settings() {
   const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader eyebrow="Workspace" title="Settings" description="Preferences are stored in this browser only. CivicPulse has no accounts and no tracking." />
+      <PageHeader eyebrow="Workspace" title="Settings" description="Preferences are stored in this browser only. INDIQ has no accounts and no tracking." />
       <section className="panel">
         <PanelHeader title="Appearance" />
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
