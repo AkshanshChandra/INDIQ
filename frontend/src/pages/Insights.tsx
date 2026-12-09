@@ -40,7 +40,7 @@ export default function Insights() {
       {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-44" />)}</div>
       ) : q.data?.items.length ? (
-        <div className="grid overflow-hidden rounded-[10px] border border-line md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid overflow-hidden rounded-[8px] border border-line md:grid-cols-2 xl:grid-cols-3">
           {q.data.items.map((i) => <InsightCard key={i.id} i={i} />)}
         </div>
       ) : (

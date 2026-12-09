@@ -278,7 +278,7 @@ export default function Explore() {
   const loadingData = (shading && choro.isFetching) || stations.isFetching
 
   return (
-    <div ref={stageRef} className="relative h-[calc(100dvh-56px)] overflow-hidden bg-bg [&:fullscreen]:h-dvh">
+    <div ref={stageRef} className="relative h-[calc(100dvh-112px)] overflow-hidden bg-bg lg:h-[calc(100dvh-56px)] [&:fullscreen]:h-dvh">
       <IndiaMap ref={mapRef} className="absolute inset-0" level={level} layers={layers} colors={colors} selectedId={selected} selectedBoundary={boundary.data}
         stations={layers.has('stations') ? stations.data : undefined} labels={labels} renderTooltip={tooltip} insets={insets} fullscreenTarget={stageRef}
         loading={loadingData} onViewportChange={setViewport} fillOpacity={data?.value_type === 'station_mean' ? 0.5 : 0.88}
@@ -341,7 +341,7 @@ export default function Explore() {
       )}
 
       {!selected && !layers.has('fill') && !layers.has('stations') && (
-        <div className="pointer-events-none absolute top-3 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface-1/90 px-3.5 py-1.5 text-[12px] text-ink-2 shadow-panel md:flex">
+        <div className="pointer-events-none absolute top-3 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-[6px] border border-line-strong bg-surface-1 px-3.5 py-1.5 text-[12px] text-ink-2 md:flex">
           <MapPin size={13} className="text-accent" aria-hidden /> No data layer is on. Choose one under “Shade regions by”.
         </div>
       )}

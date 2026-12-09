@@ -79,7 +79,7 @@ function Overview({ d }: { d: DatasetDetail }) {
           </dl>
         </section>
         {d.caveats.length > 0 && (
-          <section className="rounded-[10px] border border-warning/30 bg-warning/5 p-4">
+          <section className="rounded-[8px] border border-warning/30 bg-warning/5 p-4">
             <h2 className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-ink-1"><AlertTriangle size={14} className="text-warning" aria-hidden /> Read before using</h2>
             <ul className="list-disc space-y-1.5 pl-4 text-[12.5px] text-ink-2">{d.caveats.map((c) => <li key={c}>{c}</li>)}</ul>
           </section>
@@ -188,7 +188,7 @@ function Passport({ d }: { d: DatasetDetail }) {
         <PanelHeader title="Data schema" eyebrow={`${d.schema_fields.length} fields`} />
         <div className="overflow-x-auto"><table className="w-full text-[13px]">
           <caption className="sr-only">Schema fields</caption>
-          <thead><tr className="border-b border-line text-left text-[11.5px] text-ink-3 uppercase"><th className="px-4 py-2 font-medium">Field</th><th className="px-4 py-2 font-medium">Type</th><th className="px-4 py-2 font-medium">Description</th></tr></thead>
+          <thead><tr className="border-b border-line text-left text-[12px] text-ink-3"><th className="px-4 py-2 font-medium">Field</th><th className="px-4 py-2 font-medium">Type</th><th className="px-4 py-2 font-medium">Description</th></tr></thead>
           <tbody>{d.schema_fields.map((f) => <tr key={f.name} className="border-b border-line last:border-0"><td className="num px-4 py-2 text-ink-1">{f.name}</td><td className="num px-4 py-2 text-ink-3">{f.type}</td><td className="px-4 py-2 text-ink-2">{f.description}</td></tr>)}</tbody>
         </table></div>
       </section>

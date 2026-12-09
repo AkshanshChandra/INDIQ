@@ -21,7 +21,7 @@ const COPYRIGHT_YEAR = new Date().getFullYear()
 export function PublicNav() {
   const { theme, toggle } = useTheme()
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface-1">
       <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-6 px-5">
         <Link to="/" aria-label="INDIQ home"><Logo /></Link>
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">

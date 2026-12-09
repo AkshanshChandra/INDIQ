@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 
 // Lightweight SVG rendering of real state boundaries for the landing hero.
@@ -28,35 +27,34 @@ function pathFor(geom: GeoJSON.Geometry): string {
 
 export interface SvgMarker { id: string; lon: number; lat: number; color: string; label: string; value: string; emphasis?: boolean }
 
-export function IndiaSvgMap({ geojson, fills, markers = [], onRegion, className }: {
-  geojson: GeoJSON.FeatureCollection; fills?: Record<string, string>; markers?: SvgMarker[]; onRegion?: (id: string, name: string) => void; className?: string
+export function IndiaSvgMap({ geojson, fills, markers = [], onRegion, onHover, className, label = "Map of India's states and union territories" }: {
+  geojson: GeoJSON.FeatureCollection; fills?: Record<string, string>; markers?: SvgMarker[]; onRegion?: (id: string, name: string) => void
+  onHover?: (id: string | null) => void; className?: string; label?: string
 }) {
-  const reduce = useReducedMotion()
   const [hover, setHover] = useState<string | null>(null)
   const paths = useMemo(() => geojson.features.map((f: GeoJSON.Feature) => ({ id: String(f.properties?.id), name: String(f.properties?.name), d: pathFor(f.geometry) })), [geojson])
+  const set = (id: string | null) => { setHover(id); onHover?.(id) }
   return (
-    <svg viewBox={`0 0 ${W} ${H.toFixed(0)}`} className={className} role="img" aria-label="Map of India's states and union territories">
+    <svg viewBox={`0 0 ${W} ${H.toFixed(0)}`} className={className} role="group" aria-label={label}>
       <g>
-        {paths.map((p, i) => (
-          <motion.path key={p.id} d={p.d} fill={fills?.[p.id] ?? 'var(--map-land)'} stroke="var(--map-line)" strokeWidth={0.7}
-            initial={reduce ? false : { opacity: 0 }} animate={{ opacity: hover && hover !== p.id ? 0.55 : 1 }} transition={{ duration: 0.4, delay: reduce ? 0 : i * 0.012 }}
-            onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(null)} onClick={() => onRegion?.(p.id, p.name)}
-            style={{ cursor: onRegion ? 'pointer' : 'default' }}>
+        {paths.map((p) => (
+          <path key={p.id} d={p.d} fill={fills?.[p.id] ?? 'var(--map-land)'} stroke={hover === p.id ? 'var(--text-1)' : 'var(--map-line)'} strokeWidth={hover === p.id ? 1.6 : 0.7}
+            onMouseEnter={() => set(p.id)} onMouseLeave={() => set(null)} onFocus={() => set(p.id)} onBlur={() => set(null)}
+            onClick={() => onRegion?.(p.id, p.name)} onKeyDown={(e) => { if (onRegion && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onRegion(p.id, p.name) } }}
+            tabIndex={onRegion ? 0 : undefined} role={onRegion ? 'link' : undefined} aria-label={onRegion ? p.name : undefined}
+            className="outline-none transition-[stroke] duration-100" style={{ cursor: onRegion ? 'pointer' : 'default' }}>
             <title>{p.name}</title>
-          </motion.path>
+          </path>
         ))}
+        {hover && paths.filter((p) => p.id === hover).map((p) => <path key="hl" d={p.d} fill="none" stroke="var(--text-1)" strokeWidth={1.6} pointerEvents="none" />)}
       </g>
       <g>
         {markers.map((m) => {
           const [x, y] = project(m.lon, m.lat)
           return (
-            <g key={m.id} transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`}>
-              {m.emphasis && !reduce && (
-                <motion.circle r={6} fill="none" stroke={m.color} strokeWidth={1.2} initial={{ r: 4, opacity: 0.9 }} animate={{ r: 16, opacity: 0 }}
-                  transition={{ duration: 2.4, repeat: Infinity, ease: 'easeOut', delay: (m.id.length % 7) * 0.3 }} />
-              )}
-              <circle r={m.emphasis ? 4.2 : 2.4} fill={m.color} stroke="var(--surface-1)" strokeWidth={0.8}><title>{`${m.label}: ${m.value}`}</title></circle>
-            </g>
+            <circle key={m.id} cx={x.toFixed(1)} cy={y.toFixed(1)} r={m.emphasis ? 4.2 : 2.4} fill={m.color} stroke="var(--surface-1)" strokeWidth={0.8}>
+              <title>{`${m.label}: ${m.value}`}</title>
+            </circle>
           )
         })}
       </g>

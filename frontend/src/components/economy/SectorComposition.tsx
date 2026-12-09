@@ -1,5 +1,3 @@
-import { motion, useReducedMotion } from 'motion/react'
-
 import { BarList } from '@/components/charts/BarList'
 import { ChartFrame } from '@/components/charts/ChartFrame'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
@@ -10,16 +8,14 @@ import { SECTOR_COLOR } from './econ'
 
 /** A 100% bar of primary / secondary / tertiary shares with labelled segments. */
 export function SectorBar({ groups, label }: { groups: SectorGroup[]; label?: string }) {
-  const reduce = useReducedMotion()
   return (
     <div>
       {label && <p className="mb-1 text-[12px] text-ink-2">{label}</p>}
-      <div className="flex h-7 overflow-hidden rounded-md ring-1 ring-line" role="img" aria-label={groups.map((g) => `${g.label} ${g.share.toFixed(1)}%`).join(', ')}>
-        {groups.map((g, i) => (
-          <motion.div key={g.id} className="flex items-center justify-center overflow-hidden text-[11px] font-medium text-[#06121c]" style={{ background: SECTOR_COLOR[g.id] }}
-            initial={reduce ? false : { width: 0 }} animate={{ width: `${g.share}%` }} transition={{ duration: 0.6, delay: reduce ? 0 : i * 0.05, ease: [0.22, 1, 0.36, 1] }}>
+      <div className="flex h-6 overflow-hidden rounded-[4px]" role="img" aria-label={groups.map((g) => `${g.label} ${g.share.toFixed(1)}%`).join(', ')}>
+        {groups.map((g) => (
+          <div key={g.id} className="flex items-center justify-center overflow-hidden text-[11px] font-medium text-white" style={{ background: SECTOR_COLOR[g.id], width: `${g.share}%` }}>
             {g.share >= 9 && <span className="num truncate px-1">{g.share.toFixed(1)}%</span>}
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>

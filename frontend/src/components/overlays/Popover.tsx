@@ -22,8 +22,8 @@ export function Popover({ trigger, children, align = 'right', label, className }
       {trigger({ open, toggle: () => setOpen((o) => !o), 'aria-expanded': open, 'aria-haspopup': 'dialog' })}
       <AnimatePresence>
         {open && (
-          <motion.div role="dialog" aria-label={label} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.14 } }} exit={{ opacity: 0, transition: { duration: 0.08 } }}
-            className={clsx('panel absolute top-[calc(100%+6px)] z-40 overflow-hidden', align === 'right' ? 'right-0' : 'left-0', className)}>
+          <motion.div role="dialog" aria-label={label} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.12 } }} exit={{ opacity: 0, transition: { duration: 0.08 } }}
+            className={clsx('panel absolute top-[calc(100%+6px)] z-40 overflow-hidden shadow-panel', align === 'right' ? 'right-0' : 'left-0', className)}>
             {children(() => setOpen(false))}
           </motion.div>
         )}

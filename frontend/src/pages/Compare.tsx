@@ -87,7 +87,7 @@ function IndicatorResult({ item, regions }: { item: CompareIndicator; regions: R
         <div className="panel overflow-x-auto">
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">{ind.name} summary by region</caption>
-            <thead><tr className="border-b border-line text-left text-[11px] text-ink-3 uppercase">
+            <thead><tr className="border-b border-line text-left text-[12px] text-ink-3">
               <th className="px-3 py-2 font-medium">Region</th><th className="px-3 py-2 text-right font-medium">Latest</th><th className="px-3 py-2 text-right font-medium">Mean</th><th className="px-3 py-2 text-right font-medium">Range</th>
             </tr></thead>
             <tbody>

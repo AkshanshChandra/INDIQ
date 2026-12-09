@@ -302,7 +302,7 @@ export const IndiaMap = forwardRef<IndiaMapHandle, Props>(function IndiaMap(prop
       )}
 
       {(boundaryError || basemapDown) && (
-        <div className="absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface-1/95 px-3 py-1.5 text-[12px] text-ink-2 shadow-panel" role="status">
+        <div className="absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-[6px] border border-line-strong bg-surface-1 px-3 py-1.5 text-[12px] text-ink-2 shadow-panel" role="status">
           <AlertTriangle size={13} className="text-warning" aria-hidden />
           {boundaryError ? <>Some boundary tiles failed to load. <button onClick={retryBoundaries} className="font-medium text-accent hover:underline">Retry</button></>
             : <>Base map tiles are unavailable; showing boundaries and data only.</>}
@@ -315,7 +315,7 @@ export const IndiaMap = forwardRef<IndiaMapHandle, Props>(function IndiaMap(prop
         </div>
       )}
 
-      <div className="absolute top-3 right-3 z-10 flex flex-col overflow-hidden rounded-lg border border-line bg-surface-1/90 shadow-panel backdrop-blur-md" data-print-hide>
+      <div className="absolute top-3 right-3 z-10 flex flex-col overflow-hidden rounded-[6px] border border-line-strong bg-surface-1" data-print-hide>
         {[
           { label: 'Zoom in', icon: <Plus size={15} />, on: () => map.current?.zoomIn({ duration: duration(250) }) },
           { label: 'Zoom out', icon: <Minus size={15} />, on: () => map.current?.zoomOut({ duration: duration(250) }) },

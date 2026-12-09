@@ -154,7 +154,7 @@ export default function EconomicProfile({ regionId }: { regionId?: string }) {
 
       {p.headline.length > 0 && (
         <section aria-label="Headline indicators">
-          <motion.ul variants={stagger} initial="initial" animate="animate" className={clsx('grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3', HEADLINE_COLS[p.headline.length] ?? 'xl:grid-cols-6')}>
+          <motion.ul variants={stagger} initial="initial" animate="animate" className={clsx('grid gap-px overflow-hidden rounded-[8px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-3', HEADLINE_COLS[p.headline.length] ?? 'xl:grid-cols-6')}>
             {p.headline.map((c) => (
               <motion.li variants={rise} key={c.indicator.id} className="bg-surface-1 px-4 py-3.5">
                 <p className="truncate text-[12px] text-ink-3" title={c.indicator.name}>{c.indicator.short_name}</p>

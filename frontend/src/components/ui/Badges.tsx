@@ -20,7 +20,7 @@ export function AqiChip({ value, size = 'md', className }: { value: number | nul
   const cat = aqiCategory(value)
   if (!cat || value === null || value === undefined) return <Badge className={className}>No reading</Badge>
   return (
-    <span className={clsx('inline-flex items-center gap-1.5 rounded-[5px] font-medium leading-none', size === 'sm' ? 'h-5 px-1.5 text-[11px]' : 'h-6 px-2 text-xs', className)}
+    <span className={clsx('inline-flex items-center gap-1.5 rounded-[4px] font-medium leading-none', size === 'sm' ? 'h-5 px-1.5 text-[11px]' : 'h-6 px-2 text-xs', className)}
       style={{ background: cat.color, color: cat.ink }}>
       <span className="num font-semibold">{Math.round(value)}</span>
       <span>{cat.label}</span>

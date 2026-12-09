@@ -112,7 +112,7 @@ export function RegionPanel({ regionId, onClose, focusIndicator, period, range, 
 
   return (
     <motion.aside variants={drawer} initial="initial" animate="animate" exit="exit" aria-label={r ? `${r.name} details` : 'Region details'}
-      className="absolute inset-y-0 right-0 z-20 flex w-full max-w-[400px] flex-col border-l border-line bg-surface-1/97 shadow-panel backdrop-blur-xl">
+      className="absolute inset-y-0 right-0 z-20 flex w-full max-w-[400px] flex-col border-l border-line bg-surface-1 shadow-panel">
       <header className="flex items-start gap-3 border-b border-line px-4 py-3.5">
         <div className="min-w-0 flex-1">
           {region.isLoading ? <Skeleton className="h-6 w-40" /> : r && (

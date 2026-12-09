@@ -5,8 +5,9 @@ export function PanelHeader({ title, eyebrow, action, description }: { title: Re
   return (
     <div className="flex items-start justify-between gap-4 border-b border-line px-4 py-3">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow mb-0.5">{eyebrow}</p>}
-        <h2 className="truncate text-[14px] font-semibold tracking-[-0.01em] text-ink-1">{title}</h2>
+        <h2 className="text-[14px] leading-snug font-semibold text-ink-1">
+          {title}{eyebrow && <span className="font-normal text-ink-3"> · {eyebrow}</span>}
+        </h2>
         {description && <p className="mt-0.5 text-[12.5px] text-ink-3">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -16,11 +17,11 @@ export function PanelHeader({ title, eyebrow, action, description }: { title: Re
 
 export function PageHeader({ title, description, actions, eyebrow, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode; className?: string }) {
   return (
-    <header className={clsx('flex flex-col gap-3 border-b border-line pb-5 md:flex-row md:items-end md:justify-between', className)}>
+    <header className={clsx('flex flex-col gap-4 pb-2 md:flex-row md:items-end md:justify-between', className)}>
       <div className="min-w-0">
-        {eyebrow && (typeof eyebrow === 'string' ? <div className="eyebrow mb-1.5">{eyebrow}</div> : <div className="mb-2">{eyebrow}</div>)}
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink-1 md:text-[26px]">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-[14px] text-ink-2">{description}</p>}
+        {eyebrow && (typeof eyebrow === 'string' ? <p className="mb-1.5 text-[13px] font-medium text-ink-3">{eyebrow}</p> : <div className="mb-2">{eyebrow}</div>)}
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.015em] text-ink-1 md:text-[28px]">{title}</h1>
+        {description && <p className="mt-2 max-w-[68ch] text-[14.5px] leading-relaxed text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -37,5 +38,5 @@ export function KeyValue({ label, children, mono }: { label: string; children: R
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="num inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-surface-2 px-1 text-[10.5px] text-ink-3">{children}</kbd>
+  return <kbd className="mono inline-flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-line bg-surface-1 px-1 text-[10.5px] text-ink-3">{children}</kbd>
 }

@@ -1,139 +1,93 @@
 import { clsx } from 'clsx'
 import { ArrowRight, ArrowUpRight, AtSign, BadgeCheck, CloudRain, Database, FileSearch, Flag, GitBranch, Globe, Layers, Link2, Mail, Map as MapIcon, Radio, ShieldCheck, Users, Wind } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { rise, stagger } from '@/animations/motion'
 import { CREATOR } from '@/brand'
-import { useDataset, useDatasets, useGeojson, useInsights, useMapValues, useOverview, useSeries, useStations } from '@/api/hooks'
-import { IndiaSvgMap, type SvgMarker } from '@/components/maps/IndiaSvgMap'
+import { useDataset, useDatasets, useEconDistribution, useGeojson, useInsights, useMapValues, useOverview } from '@/api/hooks'
+import { binIndex, fmt, quantileBins } from '@/components/economy/econ'
+import { IndiaSvgMap } from '@/components/maps/IndiaSvgMap'
 import { Footer, PublicNav } from '@/components/layout/PublicNav'
 import { REPO_URL } from '@/components/navigation/Sidebar'
 import { AqiChip, QualityBadge } from '@/components/ui/Badges'
 import { buttonClass } from '@/components/ui/Button'
 import { GithubMark } from '@/components/ui/GithubMark'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { aqiCategory } from '@/utils/colors'
-import { CATEGORY_LABEL, formatCompact, formatDateTime, formatNumber, FREQUENCY_LABEL, timeAgo } from '@/utils/format'
+import { useTheme } from '@/contexts/ThemeContext'
+import { sequentialColors } from '@/utils/colors'
+import { CATEGORY_LABEL, formatCompact, formatDateTime, formatNumber, FREQUENCY_LABEL } from '@/utils/format'
 import { regionPath, STATE_LIST } from '@/seo/paths'
 
+/** Static wrapper (scroll-reveal animations were removed: content is visible immediately). */
 function Reveal({ children, className }: { children: React.ReactNode; className?: string }) {
-  const reduce = useReducedMotion()
-  return (
-    <motion.div className={clsx('min-w-0', className)} initial={reduce ? false : { opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-      {children}
-    </motion.div>
-  )
+  return <div className={clsx('min-w-0', className)}>{children}</div>
 }
 
-function FloatingStat({ label, value, sub, className, delay = 0, icon }: { label: string; value: React.ReactNode; sub?: string; className?: string; delay?: number; icon: React.ReactNode }) {
-  const reduce = useReducedMotion()
+/** A framed, live preview of the product: the real state choropleth from the API, with its source. */
+function ProductPreview() {
+  const navigate = useNavigate()
+  const { theme } = useTheme()
+  const geo = useGeojson('state')
+  const pc = useEconDistribution({ indicator: 'pc_nsdp_current', level: 'state' })
+  const d = pc.data && pc.data.status === 'ok' ? pc.data : null
+  const ramp = sequentialColors('econ', theme)
+  const bins = useMemo(() => quantileBins((d?.items ?? []).map((i) => i.value)), [d])
+  const fills = useMemo(() => Object.fromEntries((d?.items ?? []).map((i) => [i.region_id, ramp[Math.min(binIndex(i.value, bins), ramp.length - 1)]])), [d, bins, ramp])
   return (
-    <motion.div initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + delay, duration: 0.5 }}
-      className={clsx('panel absolute z-10 w-[210px] px-3.5 py-3 backdrop-blur', className)} style={{ background: 'color-mix(in srgb, var(--surface-1) 88%, transparent)' }}>
-      <p className="flex items-center gap-1.5 text-[11px] text-ink-3">{icon}{label}</p>
-      <div className="mt-1 text-ink-1">{value}</div>
-      {sub && <p className="mt-0.5 text-[11px] text-ink-3">{sub}</p>}
-    </motion.div>
+    <figure className="overflow-hidden rounded-[8px] border border-line-strong bg-surface-1 shadow-panel">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+        <figcaption className="min-w-0 truncate text-[12.5px] text-ink-2"><span className="font-medium text-ink-1">Per capita income by state</span>{d ? ` · ${d.period_label}` : ''}</figcaption>
+        <Link to="/economy/states" className="shrink-0 text-[12px] text-accent hover:underline">Open</Link>
+      </div>
+      <div className="grid gap-4 p-4 sm:grid-cols-[1fr_170px]">
+        {geo.data ? <IndiaSvgMap geojson={geo.data} fills={fills} onRegion={(id) => navigate(regionPath(id))} className="mx-auto max-h-[380px] w-full" label="Per capita income by state. Select a state to open its profile." />
+          : <Skeleton className="h-[340px]" label="Loading map" />}
+        <div className="flex flex-col justify-between gap-4">
+          <ol className="space-y-1.5 text-[12.5px]">
+            {(d?.items ?? []).slice(0, 6).map((i) => (
+              <li key={i.region_id} className="flex items-baseline justify-between gap-2">
+                <Link to={regionPath(i.region_id)} className="truncate text-ink-2 hover:text-ink-1"><span className="num mr-1.5 text-ink-3">{i.rank}</span>{i.name}</Link>
+                <span className="num shrink-0 text-ink-1">{d ? fmt(i.value, d.indicator) : ''}</span>
+              </li>
+            ))}
+          </ol>
+          {d && bins.length > 0 && (
+            <div>
+              <div className="flex h-1.5 overflow-hidden rounded-[2px]">{bins.map((b) => <span key={b.color_index} className="flex-1" style={{ background: ramp[Math.min(b.color_index, ramp.length - 1)] }} />)}</div>
+              <p className="mt-1.5 text-[11px] leading-snug text-ink-3">Per capita NSDP, current prices. Source: MoSPI.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </figure>
   )
 }
 
 function Hero() {
-  const navigate = useNavigate()
-  const geo = useGeojson('state')
-  const aqi = useMapValues('aqi', 'state')
-  const stations = useStations()
-  const monsoon = useSeries('in', 'rainfall_jjas')
-  const pop = useSeries('in', 'population_total')
   const overview = useOverview()
-
-  const fills = useMemo(() => {
-    const out: Record<string, string> = {}
-    for (const [id, v] of Object.entries(aqi.data?.values ?? {})) {
-      const c = aqiCategory(v)
-      if (c) out[id] = `color-mix(in srgb, ${c.color} 58%, var(--map-land))`
-    }
-    return out
-  }, [aqi.data])
-
-  // Worst-reading cities right now (mean of their stations), from live CPCB data
-  const cities = useMemo(() => {
-    const by = new Map<string, { name: string; sum: number; n: number; lon: number; lat: number }>()
-    for (const f of stations.data?.features ?? []) {
-      const p = f.properties
-      if (p.value === null || !p.city_region_id) continue
-      const e = by.get(p.city_region_id) ?? { name: p.city, sum: 0, n: 0, lon: 0, lat: 0 }
-      e.sum += p.value; e.n += 1; e.lon += f.geometry.coordinates[0]; e.lat += f.geometry.coordinates[1]
-      by.set(p.city_region_id, e)
-    }
-    return [...by.entries()].map(([id, e]) => ({ id, name: e.name, aqi: e.sum / e.n, lon: e.lon / e.n, lat: e.lat / e.n, n: e.n })).sort((a, b) => b.aqi - a.aqi)
-  }, [stations.data])
-
-  const markers: SvgMarker[] = useMemo(() => cities.map((c, i) => ({
-    id: c.id, lon: c.lon, lat: c.lat, color: aqiCategory(c.aqi)?.color ?? 'var(--text-3)', label: c.name, value: `AQI ${Math.round(c.aqi)}`, emphasis: i < 6,
-  })), [cities])
-
-  const monsoonLast = monsoon.data?.points.at(-1)
-  const worst = cities[0]
-
+  const o = overview.data
   return (
-    <section className="relative overflow-hidden border-b border-line">
-      <div className="hairline-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)]" aria-hidden />
-      <div className="pointer-events-none absolute -top-40 right-0 h-[520px] w-[720px] rounded-full opacity-[0.16] blur-3xl" style={{ background: 'radial-gradient(closest-side, var(--accent), transparent)' }} aria-hidden />
-      <div className="relative mx-auto grid max-w-[1240px] items-center gap-10 px-5 pt-14 pb-16 lg:grid-cols-[1.02fr_1fr] lg:pt-20 lg:pb-24">
-        <motion.div variants={stagger} initial="initial" animate="animate" className="min-w-0">
-          <motion.p variants={rise} className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface-1 px-3 py-1 text-[12px] text-ink-2">
-            <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-50 motion-reduce:hidden" /><span className="relative size-2 rounded-full bg-good" /></span>
-            {stations.data ? <>Live: <span className="num text-ink-1">{stations.data.features.length}</span> CPCB stations · {timeAgo(stations.data.latest)}</> : 'Connecting to live data…'}
-          </motion.p>
-          <motion.h1 variants={rise} className="max-w-[13ch] text-[44px] leading-[1.02] font-semibold tracking-[-0.035em] text-ink-1 sm:text-[56px] lg:text-[64px]">
-            India, <span className="text-accent">Decoded.</span>
-          </motion.h1>
-          <motion.p variants={rise} className="mt-5 max-w-[48ch] text-[17px] leading-relaxed text-ink-2">
-            INDIQ turns India's public data into maps you can question. Explore air quality, rainfall and population by state and district, compare regions, and trace every number back to its official source.
-          </motion.p>
-          <motion.div variants={rise} className="mt-8 flex flex-wrap gap-3">
-            <Link to="/explore" className={buttonClass('primary', 'lg')}>Explore the Data <ArrowRight size={16} aria-hidden /></Link>
-            <Link to="/datasets" className={buttonClass('secondary', 'lg')}>Explore Datasets</Link>
-          </motion.div>
-          <motion.dl variants={rise} className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-line pt-5">
-            <HeroFact label="Districts mapped" value="735" />
-            <HeroFact label="Rainfall years" value={monsoon.data ? String(monsoon.data.points.length) : '—'} />
-            <HeroFact label="Official sources" value={overview.data ? String(overview.data.sources_active) : '—'} />
-          </motion.dl>
-        </motion.div>
-
-        <div className="relative mx-auto aspect-[0.92] w-full max-w-[560px]">
-          {geo.data ? (
-            <IndiaSvgMap geojson={geo.data} fills={fills} markers={markers} className="h-full w-full" onRegion={(id) => navigate(`/explore?region=${id}`)} />
-          ) : <Skeleton className="h-full w-full opacity-40" label="Loading map" />}
-          {worst && (
-            <FloatingStat className="top-[6%] -left-2 sm:-left-8" icon={<Wind size={12} aria-hidden />} label="Highest city AQI right now" delay={0}
-              value={<span className="flex items-center gap-2"><span className="truncate text-[15px] font-medium">{worst.name}</span><AqiChip value={worst.aqi} size="sm" /></span>}
-              sub={`Mean of ${worst.n} station${worst.n > 1 ? 's' : ''} · CPCB`} />
-          )}
-          {monsoonLast && (
-            <FloatingStat className="right-0 bottom-[22%] sm:-right-6" icon={<CloudRain size={12} aria-hidden />} label={`All-India monsoon ${new Date(monsoonLast.t).getUTCFullYear()}`} delay={0.15}
-              value={<span className="num text-[20px] font-medium">{formatNumber(monsoonLast.value)} <span className="text-[12px] text-ink-3">mm</span></span>} sub="Jun–Sep · IMD 0.25° gridded" />
-          )}
-          {pop.data?.points[0] && (
-            <FloatingStat className="bottom-[2%] left-[4%]" icon={<Users size={12} aria-hidden />} label="Population (Census 2011)" delay={0.3}
-              value={<span className="num text-[20px] font-medium">{formatCompact(pop.data.points[0].value)}</span>} sub="Office of the Registrar General" />
+    <section className="border-b border-line">
+      <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 pt-14 pb-16 lg:grid-cols-[0.9fr_1.1fr] lg:pt-20 lg:pb-20">
+        <div className="min-w-0">
+          <p className="mb-4 text-[13px] font-medium text-ink-3">Open data platform for India</p>
+          <h1 className="text-[40px] leading-[1.05] font-semibold tracking-[-0.025em] text-ink-1 sm:text-[52px]">India, Decoded.</h1>
+          <p className="mt-5 max-w-[46ch] text-[16.5px] leading-relaxed text-ink-2">
+            Official statistics on India's economy, people and environment, for every state and district. Explore them on a map, compare regions, and check the source, period and method behind every number.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/explore" className={buttonClass('primary', 'lg')}>Open India Explorer <ArrowRight size={16} aria-hidden /></Link>
+            <Link to="/states" className={buttonClass('secondary', 'lg')}>Browse states</Link>
+          </div>
+          {o && (
+            <p className="mt-10 max-w-md border-t border-line pt-5 text-[13px] leading-relaxed text-ink-3">
+              <span className="num text-ink-1">{o.regions.state}</span> states and UTs · <span className="num text-ink-1">{o.regions.district}</span> districts · <span className="num text-ink-1">{o.datasets_integrated}</span> datasets from MoSPI, NITI Aayog, the Census of India, IMD and CPCB.
+            </p>
           )}
         </div>
+        <ProductPreview />
       </div>
     </section>
-  )
-}
-
-function HeroFact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-[11.5px] text-ink-3">{label}</dt>
-      <dd className="num mt-0.5 text-[22px] font-medium text-ink-1">{value}</dd>
-    </div>
   )
 }
 
@@ -141,8 +95,8 @@ function SectionHead({ eyebrow, title, children, action }: { eyebrow: string; ti
   return (
     <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="max-w-2xl">
-        <p className="eyebrow mb-2 text-accent">{eyebrow}</p>
-        <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink-1 md:text-[34px]">{title}</h2>
+        <p className="mb-2 text-[13px] font-medium text-ink-3">{eyebrow}</p>
+        <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink-1 md:text-[30px]">{title}</h2>
         {children && <p className="mt-3 text-[15px] text-ink-2">{children}</p>}
       </div>
       {action}
@@ -164,11 +118,11 @@ function FeaturedDatasets() {
           Every dataset is fetched from its official publisher, validated, normalised and versioned. No numbers are typed in by hand.
         </SectionHead>
       </Reveal>
-      <div className="overflow-hidden rounded-[12px] border border-line">
+      <div className="overflow-hidden rounded-[8px] border border-line">
         {isLoading ? <div className="space-y-px">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-none" />)}</div> : data?.items.map((d, i) => (
           <Reveal key={d.id}>
             <Link to={`/datasets/${d.id}`} className={clsx('group grid gap-4 bg-surface-1 px-5 py-5 transition-colors hover:bg-surface-2 md:grid-cols-[auto_1fr_auto] md:items-center', i > 0 && 'border-t border-line')}>
-              <span className="grid size-10 place-items-center rounded-lg border border-line bg-surface-2 text-accent">{CATEGORY_ICON[d.category] ?? <Database size={16} />}</span>
+              <span className="grid size-9 shrink-0 place-items-center rounded-[6px] border border-line text-ink-3">{CATEGORY_ICON[d.category] ?? <Database size={16} />}</span>
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-[15.5px] font-medium text-ink-1">{d.title}</span>
@@ -206,7 +160,7 @@ function RegionsSection() {
             Each region page links its indicators, history and sources. These figures come from the live database.
           </SectionHead>
         </Reveal>
-        <div className="grid gap-px overflow-hidden rounded-[12px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-px overflow-hidden rounded-[8px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {FEATURED_STATES.map((id) => (
             <Link key={id} to={regionPath(id)} className="group bg-surface-1 p-5 transition-colors hover:bg-surface-2">
               <p className="flex items-center justify-between text-[15px] font-medium text-ink-1">{names[id] ?? <Skeleton className="h-4 w-24" />}<ArrowUpRight size={15} className="text-ink-3 group-hover:text-ink-1" aria-hidden /></p>
@@ -246,7 +200,7 @@ function Categories() {
         {(data?.categories ?? []).filter((c) => info[c.category]).map((c) => (
           <Reveal key={c.category}>
             <Link to={`/datasets?category=${c.category}`} className="group block h-full border-t-2 border-line pt-5 transition-colors hover:border-accent">
-              <span className="text-accent">{CATEGORY_ICON[c.category]}</span>
+              <span className="text-ink-3">{CATEGORY_ICON[c.category]}</span>
               <p className="mt-3 text-[16px] font-medium text-ink-1">{CATEGORY_LABEL[c.category] ?? c.category}</p>
               <p className="mt-1.5 text-[13.5px] text-ink-2">{info[c.category]}</p>
               <p className="num mt-3 text-[12px] text-ink-3">{c.n} dataset{c.n > 1 ? 's' : ''} · {formatCompact(c.recs)} records</p>
@@ -270,11 +224,11 @@ function HowItWorks() {
     <section className="border-y border-line bg-surface-1/40">
       <div className="mx-auto max-w-[1240px] px-5 py-20">
         <Reveal><SectionHead eyebrow="How INDIQ works" title="A pipeline you can audit." /></Reveal>
-        <ol className="grid gap-px overflow-hidden rounded-[12px] border border-line bg-line md:grid-cols-4">
+        <ol className="grid gap-px overflow-hidden rounded-[8px] border border-line bg-line md:grid-cols-4">
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative bg-surface-1 p-6">
               <span className="num absolute top-5 right-5 text-[11px] text-ink-3">0{i + 1}</span>
-              <span className="grid size-9 place-items-center rounded-md border border-line bg-surface-2 text-accent">{s.icon}</span>
+              <span className="grid size-8 place-items-center rounded-[6px] border border-line text-ink-2">{s.icon}</span>
               <p className="mt-4 text-[15px] font-medium text-ink-1">{s.title}</p>
               <p className="mt-1.5 text-[13.5px] text-ink-2">{s.text}</p>
             </li>
@@ -291,7 +245,7 @@ function Transparency() {
   return (
     <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 py-20 lg:grid-cols-2">
       <Reveal>
-        <p className="eyebrow mb-2 text-accent">Data transparency</p>
+        <p className="mb-2 text-[13px] font-medium text-ink-3">Data transparency</p>
         <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink-1 md:text-[34px]">Every dataset carries a passport.</h2>
         <p className="mt-3 text-[15px] text-ink-2">Original source, licence, coverage, schema, validation results, version history and a quality score with its formula shown. The score is INDIQ's own heuristic and never an official rating.</p>
         <ul className="mt-6 space-y-2.5 text-[14px] text-ink-2">
@@ -340,7 +294,7 @@ function DeveloperSection() {
     <section className="border-y border-line bg-surface-1/40">
       <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 py-20 lg:grid-cols-[1fr_1.15fr]">
         <Reveal>
-          <p className="eyebrow mb-2 text-accent">Developer API</p>
+          <p className="mb-2 text-[13px] font-medium text-ink-3">Developer API</p>
           <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink-1 md:text-[34px]">The same data, as a versioned REST API.</h2>
           <p className="mt-3 text-[15px] text-ink-2">Regions, datasets, records, comparisons and insights, with pagination, filtering and CSV/JSON export. Reading public data needs no key.</p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -377,17 +331,17 @@ function Creator() {
   return (
     <section aria-labelledby="creator-h" className="mx-auto max-w-[1240px] px-5 pb-20">
       <Reveal>
-        <div className="grid gap-6 rounded-[14px] border border-line bg-surface-1 px-6 py-8 md:grid-cols-[auto_1fr_auto] md:items-center md:px-10">
+        <div className="grid gap-6 rounded-[8px] border border-line bg-surface-1 px-6 py-8 md:grid-cols-[auto_1fr_auto] md:items-center md:px-10">
           {photo ? (
             <img src={photo} alt={`Portrait of ${name}`} width={112} height={112} loading="lazy" decoding="async"
-              className="size-24 rounded-full border border-line object-cover ring-4 ring-accent/10 md:size-28" />
+              className="size-24 rounded-full border border-line object-cover md:size-28" />
           ) : (
-            <div className="grid size-16 place-items-center rounded-full border border-accent/40 bg-accent-soft text-[20px] font-semibold tracking-[-0.02em] text-accent" aria-hidden>
+            <div className="grid size-16 place-items-center rounded-full border border-line bg-surface-2 text-[20px] font-semibold tracking-[-0.02em] text-ink-2" aria-hidden>
               {initials(name)}
             </div>
           )}
           <div className="min-w-0">
-            <p className="eyebrow mb-1 text-accent">Built by</p>
+            <p className="mb-1 text-[13px] font-medium text-ink-3">Built by</p>
             <h2 id="creator-h" className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-ink-1">{name}</h2>
             {role && <p className="mt-0.5 text-[13.5px] text-ink-3">{role}</p>}
             <p className="mt-2 max-w-2xl text-[14.5px] text-ink-2">
@@ -412,11 +366,10 @@ function OpenSource() {
   return (
     <section className="mx-auto max-w-[1240px] px-5 py-20">
       <Reveal>
-        <div className="relative overflow-hidden rounded-[14px] border border-line bg-surface-1 px-6 py-12 md:px-12">
-          <div className="hairline-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_60%)]" aria-hidden />
+        <div className="rounded-[8px] border border-line bg-surface-1 px-6 py-12 md:px-12">
           <div className="relative max-w-xl">
-            <p className="eyebrow mb-2 text-accent">Open source</p>
-            <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink-1 md:text-[34px]">Help make India's data easier to use.</h2>
+            <p className="mb-2 text-[13px] font-medium text-ink-3">Open source</p>
+            <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink-1 md:text-[30px]">Help make India's data easier to use.</h2>
             <p className="mt-3 text-[15px] text-ink-2">Add a source adapter, improve a map, or check our methods. Adapters share one small interface, so a new source is often a single file plus tests.</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a href={REPO_URL} target="_blank" rel="noreferrer" className={buttonClass('primary', 'lg')}><GithubMark className="size-4" /> Star on GitHub</a>

@@ -1,23 +1,22 @@
 import type { Transition, Variants } from 'motion/react'
 
-// Durations follow UI/UX Pro Max guidance: 150-300ms micro, exits faster than entrances.
-export const ease = [0.22, 1, 0.36, 1] as const
-export const spring: Transition = { type: 'spring', stiffness: 420, damping: 36, mass: 0.8 }
+// Motion is functional, not decorative: short fades for content changes, slides only for panels that move in.
+// Exits are faster than entrances; prefers-reduced-motion is honoured globally (MotionConfig + CSS).
+export const ease = [0.2, 0, 0, 1] as const
+export const spring: Transition = { type: 'tween', duration: 0.16, ease }
 
 export const page: Variants = {
-  initial: { opacity: 0, y: 6 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.24, ease } },
-  exit: { opacity: 0, transition: { duration: 0.12 } },
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.14, ease } },
+  exit: { opacity: 0, transition: { duration: 0.08 } },
 }
 
-export const stagger: Variants = { animate: { transition: { staggerChildren: 0.04 } } }
-export const rise: Variants = {
-  initial: { opacity: 0, y: 8 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.28, ease } },
-}
+// Lists and grids appear with their page; no per-item stagger or rise.
+export const stagger: Variants = { initial: {}, animate: {} }
+export const rise: Variants = { initial: {}, animate: {} }
 
 export const drawer: Variants = {
-  initial: { x: '100%', opacity: 0.6 },
-  animate: { x: 0, opacity: 1, transition: { duration: 0.3, ease } },
-  exit: { x: '100%', opacity: 0, transition: { duration: 0.18 } },
+  initial: { x: '100%' },
+  animate: { x: 0, transition: { duration: 0.22, ease } },
+  exit: { x: '100%', transition: { duration: 0.16, ease } },
 }

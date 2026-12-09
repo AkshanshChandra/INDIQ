@@ -1,8 +1,6 @@
 import { clsx } from 'clsx'
-import { motion } from 'motion/react'
 import { useId, useRef, type KeyboardEvent } from 'react'
 
-import { spring } from '@/animations/motion'
 
 export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; label: string }) {
   const id = useId()
@@ -25,7 +23,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
             className={clsx('relative -mb-px flex h-10 shrink-0 items-center gap-1.5 px-3 text-[13.5px] font-medium transition-colors', active ? 'text-ink-1' : 'text-ink-3 hover:text-ink-1')}>
             {t.label}
             {t.count !== undefined && <span className="num rounded bg-surface-2 px-1 text-[11px] text-ink-3">{t.count}</span>}
-            {active && <motion.span layoutId={`tab-${id}`} transition={spring} className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent" />}
+            {active && <span className="absolute inset-x-2 bottom-0 h-[2px] bg-ink-1" aria-hidden />}
           </button>
         )
       })}

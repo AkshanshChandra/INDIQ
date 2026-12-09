@@ -1,37 +1,59 @@
 import {
-  BarChart3, Briefcase, Building2, Code2, Database, Factory, GitCompareArrows, HeartPulse, Landmark, LayoutDashboard, Lightbulb, Map, MapPinned, PlugZap, Scale,
-  ScrollText, Settings, TrendingUp, Wheat,
+  Building2, Code2, Database, Factory, GitCompareArrows, HeartPulse, Landmark, LayoutDashboard, Lightbulb, Map, MapPinned, PlugZap, Scale,
+  ScrollText, Settings, TrendingUp, Wheat, Briefcase, type LucideIcon,
 } from 'lucide-react'
 
-export const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/explore', label: 'Explore India', icon: Map },
-  { to: '/states', label: 'States and Districts', icon: Building2 },
-  { to: '/datasets', label: 'Datasets', icon: Database },
-  { to: '/compare', label: 'Comparisons', icon: GitCompareArrows },
-  { to: '/insights', label: 'Insights', icon: Lightbulb },
-  { to: '/developers', label: 'Developer API', icon: Code2 },
-  { to: '/settings', label: 'Settings', icon: Settings },
-] as const
+export interface NavItem { to: string; label: string; icon: LucideIcon; exact?: boolean }
+export interface NavGroup { label: string; items: (NavItem & { children?: NavItem[] })[] }
 
-/** Economic Intelligence: one route per section, sharing the economy layout. */
-export const ECONOMY_NAV = [
-  { to: '/economy', label: 'Economic Overview', icon: TrendingUp, exact: true },
-  { to: '/economy/states', label: 'State Economy', icon: Landmark },
-  { to: '/economy/districts', label: 'District Economy', icon: MapPinned },
-  { to: '/economy/industry', label: 'Industry and Business', icon: Factory },
+/** Economic Intelligence sections (shown as one collapsible group in the sidebar). */
+export const ECONOMY_NAV: NavItem[] = [
+  { to: '/economy', label: 'Overview', icon: TrendingUp, exact: true },
+  { to: '/economy/states', label: 'State economy', icon: Landmark },
+  { to: '/economy/districts', label: 'District economy', icon: MapPinned },
+  { to: '/economy/industry', label: 'Industry and business', icon: Factory },
   { to: '/economy/agriculture', label: 'Agriculture', icon: Wheat },
   { to: '/economy/employment', label: 'Employment', icon: Briefcase },
-  { to: '/economy/infrastructure', label: 'Infrastructure and Development', icon: PlugZap },
-  { to: '/economy/living-standards', label: 'Living Standards', icon: HeartPulse },
-  { to: '/economy/compare', label: 'Comparison Studio', icon: Scale },
-  { to: '/economy/sources', label: 'Sources and Coverage', icon: ScrollText },
-] as const
+  { to: '/economy/infrastructure', label: 'Infrastructure', icon: PlugZap },
+  { to: '/economy/living-standards', label: 'Living standards', icon: HeartPulse },
+  { to: '/economy/compare', label: 'Economic comparison', icon: Scale },
+]
 
-export const NAV_SECTIONS = [
-  { label: 'Platform', items: NAV_ITEMS.slice(0, 6) },
-  { label: 'Economic Intelligence', items: ECONOMY_NAV },
-  { label: 'Build', items: NAV_ITEMS.slice(6) },
-] as const
+export const NAV_SECTIONS: NavGroup[] = [
+  { label: 'Overview', items: [
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/explore', label: 'India Explorer', icon: Map },
+    { to: '/states', label: 'States and districts', icon: Building2 },
+  ] },
+  { label: 'Intelligence', items: [
+    { to: '/economy', label: 'Economic Intelligence', icon: TrendingUp, children: ECONOMY_NAV },
+    { to: '/insights', label: 'Insights', icon: Lightbulb },
+  ] },
+  { label: 'Data', items: [
+    { to: '/datasets', label: 'Datasets', icon: Database },
+    { to: '/economy/sources', label: 'Sources and coverage', icon: ScrollText },
+  ] },
+  { label: 'Tools', items: [
+    { to: '/compare', label: 'Compare regions', icon: GitCompareArrows },
+    { to: '/developers', label: 'Developer API', icon: Code2 },
+  ] },
+  { label: 'Account', items: [{ to: '/settings', label: 'Settings', icon: Settings }] },
+]
 
-export const STATS_ICON = BarChart3
+/** Flat list (command palette, tests). */
+export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((g) => g.items.map(({ to, label, icon }) => ({ to, label, icon })))
+
+/** Phone tab bar: the four most used destinations; everything else is under "More". */
+export const MOBILE_TABS: NavItem[] = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/explore', label: 'Explorer', icon: Map },
+  { to: '/economy', label: 'Economy', icon: TrendingUp },
+  { to: '/datasets', label: 'Datasets', icon: Database },
+]
+
+export function isActive(pathname: string, item: NavItem): boolean {
+  if (item.exact) return pathname === item.to
+  if (item.to === '/economy') return pathname === '/economy' || (pathname.startsWith('/economy/') && pathname !== '/economy/sources')
+  if (item.to === '/states') return pathname === '/states' || pathname.startsWith('/states/') || pathname === '/districts' || pathname === '/india'
+  return pathname === item.to || pathname.startsWith(`${item.to}/`)
+}

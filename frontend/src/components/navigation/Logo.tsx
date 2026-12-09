@@ -14,9 +14,9 @@ const NETWORK = 'M3.4 12.6 15.6 14.2 28.6 11.2M14.6 2.2 15.6 14.2 16.4 29.8'
 export function LogoMark({ className, title }: { className?: string; title?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={clsx('shrink-0', className)} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
-      <path d={KITE} fill="var(--accent)" fillOpacity={0.12} stroke="var(--accent)" strokeWidth={2.2} strokeLinejoin="round" />
-      <path d={NETWORK} fill="none" stroke="var(--accent)" strokeWidth={1.2} strokeOpacity={0.6} strokeLinecap="round" />
-      <circle cx="15.6" cy="14.2" r="2.6" fill="var(--accent)" />
+      <path d={KITE} fill="var(--brand)" fillOpacity={0.12} stroke="var(--brand)" strokeWidth={2.2} strokeLinejoin="round" />
+      <path d={NETWORK} fill="none" stroke="var(--brand)" strokeWidth={1.2} strokeOpacity={0.6} strokeLinecap="round" />
+      <circle cx="15.6" cy="14.2" r="2.6" fill="var(--brand)" />
     </svg>
   )
 }
@@ -30,7 +30,7 @@ export function Wordmark({ className }: { className?: string }) {
         <path d="M35.5 2V22M35.5 3.7H39.5A8.3 8.3 0 0 1 39.5 20.3H35.5" />
         <path d="M57.2 2V22" />
         <circle cx="74.9" cy="12" r="8.3" />
-        <path d="M79.3 16.4 85.4 22.5" stroke="var(--accent)" />
+        <path d="M79.3 16.4 85.4 22.5" stroke="var(--brand)" />
       </g>
     </svg>
   )

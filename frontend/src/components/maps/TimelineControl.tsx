@@ -65,7 +65,7 @@ export function TimelineControl({ periods, value, granularity, from, to, onChang
         <div className="flex shrink-0 items-center">
           <button onClick={() => step(-1)} disabled={at <= 0} aria-label="Previous period" className="grid size-8 place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink-1 disabled:opacity-35"><ChevronLeft size={16} /></button>
           <button onClick={() => setPlaying(!isPlaying)} disabled={at >= visible.length - 1} aria-label={isPlaying ? 'Pause' : 'Step through periods'} aria-pressed={isPlaying}
-            className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent hover:bg-accent hover:text-accent-ink disabled:opacity-35">
+            className="grid size-8 place-items-center rounded-[6px] bg-accent-strong text-accent-ink hover:bg-accent-strong/90 disabled:opacity-35">
             {isPlaying ? <Pause size={14} /> : <Play size={14} className="translate-x-px" />}
           </button>
           <button onClick={() => step(1)} disabled={at >= visible.length - 1} aria-label="Next period" className="grid size-8 place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink-1 disabled:opacity-35"><ChevronRight size={16} /></button>

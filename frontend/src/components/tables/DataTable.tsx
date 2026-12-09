@@ -17,14 +17,14 @@ export function DataTable<T>({ columns, rows, rowKey, sort, onSort, page, pageSi
         <table className={clsx('w-full border-collapse text-[13px]', loading && 'opacity-60 transition-opacity')}>
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-line bg-surface-2/60">
+            <tr className="border-b border-line bg-surface-2/50">
               {columns.map((c) => {
                 const active = sortKey === c.key
                 return (
                   <th key={c.key} scope="col" aria-sort={active ? (desc ? 'descending' : 'ascending') : undefined}
-                    className={clsx('h-9 px-3 text-[11.5px] font-medium tracking-wide text-ink-3 uppercase', c.align === 'right' ? 'text-right' : 'text-left', c.className)}>
+                    className={clsx('h-9 px-3 text-[12px] font-medium text-ink-3', c.align === 'right' ? 'text-right' : 'text-left', c.className)}>
                     {c.sortable && onSort ? (
-                      <button onClick={() => onSort(active && !desc ? `-${c.key}` : c.key)} className="inline-flex items-center gap-1 uppercase hover:text-ink-1">
+                      <button onClick={() => onSort(active && !desc ? `-${c.key}` : c.key)} className="inline-flex items-center gap-1 hover:text-ink-1">
                         {c.header}{active && (desc ? <ArrowDown size={11} /> : <ArrowUp size={11} />)}
                       </button>
                     ) : c.header}
@@ -35,7 +35,7 @@ export function DataTable<T>({ columns, rows, rowKey, sort, onSort, page, pageSi
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={rowKey(r, i)} className="border-b border-line last:border-0 hover:bg-surface-2/50">
+              <tr key={rowKey(r, i)} className="border-b border-line last:border-0 hover:bg-surface-2/40">
                 {columns.map((c) => <td key={c.key} className={clsx('h-10 px-3 text-ink-1', c.align === 'right' && 'text-right', c.className)}>{c.render(r)}</td>)}
               </tr>
             ))}

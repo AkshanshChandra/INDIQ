@@ -35,14 +35,14 @@ export interface MapPalette {
 
 export const PALETTES: Record<'dark' | 'light', MapPalette> = {
   dark: {
-    background: '#0b111d', water: '#05080f', waterway: '#0c1626', road: '#141e30', roadMajor: '#1c2940', place: '#6c7c96', placeHalo: '#05080f',
-    india: '#111b2e', stateLine: '#4a5f86', districtLine: '#26354f', hover: '#e7edf6', selected: '#2cc7db', label: '#b9c5d8', labelHalo: '#070b14',
-    noData: '#3a4a66', stationStroke: '#070b14', clusterText: '#e7edf6',
+    background: '#13161b', water: '#0c0e12', waterway: '#151a21', road: '#1c2028', roadMajor: '#252a33', place: '#7d848f', placeHalo: '#0c0e12',
+    india: '#191d23', stateLine: '#6b7280', districtLine: '#2e343d', hover: '#eceef1', selected: '#3fc1d1', label: '#c3c8d0', labelHalo: '#0f1115',
+    noData: '#4a505b', stationStroke: '#0f1115', clusterText: '#eceef1',
   },
   light: {
-    background: '#e9e6dd', water: '#d5dfe6', waterway: '#c4d2dd', road: '#f6f4ef', roadMajor: '#ffffff', place: '#6f7888', placeHalo: '#f3f1ec',
-    india: '#fbfaf6', stateLine: '#8e8572', districtLine: '#cbc3b1', hover: '#0e1726', selected: '#0a7d91', label: '#3b4659', labelHalo: '#fbfaf6',
-    noData: '#a59d8c', stationStroke: '#ffffff', clusterText: '#0e1726',
+    background: '#eceae5', water: '#d7e0e6', waterway: '#c6d3dc', road: '#f7f6f3', roadMajor: '#ffffff', place: '#6b7079', placeHalo: '#f5f4f1',
+    india: '#ffffff', stateLine: '#8b8d93', districtLine: '#d4d4cf', hover: '#16181d', selected: '#0b7a86', label: '#3b3f47', labelHalo: '#ffffff',
+    noData: '#a6a6a0', stationStroke: '#ffffff', clusterText: '#16181d',
   },
 }
 

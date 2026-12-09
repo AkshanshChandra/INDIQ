@@ -49,7 +49,8 @@ export function binIndex(v: number, bins: LegendBin[]): number {
   return i === -1 ? bins.length - 1 : i
 }
 
-export const SECTOR_COLOR: Record<string, string> = { primary: 'var(--series-6)', secondary: 'var(--series-4)', tertiary: 'var(--series-1)' }
+// Primary/secondary/tertiary: one ordered, muted scale (it is a composition, not three unrelated categories).
+export const SECTOR_COLOR: Record<string, string> = { primary: '#5f8f6b', secondary: '#c08a3e', tertiary: '#2f5f8f' }
 
 export { regionPath as profilePath } from '@/seo/paths'
 

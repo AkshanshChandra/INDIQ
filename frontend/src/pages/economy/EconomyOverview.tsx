@@ -63,7 +63,7 @@ export default function EconomyOverview() {
 
       <section aria-label="National indicators">
         {!o ? <Skeleton className="h-32" /> : (
-          <motion.ul variants={stagger} initial="initial" animate="animate" className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <motion.ul variants={stagger} initial="initial" animate="animate" className="grid gap-px overflow-hidden rounded-[8px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {o.kpis.map((k) => (
               <motion.li variants={rise} key={k.indicator.id} className="bg-surface-1 px-4 py-4">
                 <p className="truncate text-[12px] text-ink-3" title={k.indicator.name}>{k.indicator.short_name}</p>
@@ -80,7 +80,7 @@ export default function EconomyOverview() {
       <nav aria-label="Economic Intelligence sections" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {SECTIONS.map(({ to, label, icon: Icon, cat, blurb }) => (
           <Link key={to} to={to} className="group panel flex items-start gap-3 px-4 py-3.5 transition-colors hover:border-line-strong">
-            <span className="grid size-8 shrink-0 place-items-center rounded-md bg-accent-soft text-accent"><Icon size={16} aria-hidden /></span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-[6px] border border-line text-ink-2"><Icon size={16} aria-hidden /></span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1 text-[13.5px] font-medium text-ink-1">{label}<ArrowRight size={13} className="text-ink-3 transition-transform group-hover:translate-x-0.5" aria-hidden /></span>
               <span className="block text-[12px] text-ink-3">{blurb}{cat && catCount(cat) ? ` · ${catCount(cat)} indicators` : ''}</span>

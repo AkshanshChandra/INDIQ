@@ -7,14 +7,14 @@ const Ctx = createContext<ThemeCtx | null>(null)
 
 function initialTheme(): Theme {
   const attr = typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined
-  return attr === 'light' ? 'light' : 'dark'
+  return attr === 'dark' ? 'dark' : 'light'
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(initialTheme)
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#070b14' : '#f6f5f1')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0f1115' : '#f7f7f5')
     try { localStorage.setItem('cp-theme', theme) } catch { /* private mode */ }
   }, [theme])
   const setTheme = useCallback((t: Theme) => setThemeState(t), [])
