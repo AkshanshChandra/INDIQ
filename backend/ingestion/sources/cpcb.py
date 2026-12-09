@@ -6,6 +6,8 @@ under the Government Open Data License – India. Each run stores the latest hou
 snapshot; history accumulates as the scheduler runs.
 """
 
+import hashlib
+import json
 from collections import Counter, defaultdict
 from datetime import timedelta
 
@@ -13,10 +15,11 @@ import pandas as pd
 from sqlalchemy import text
 
 from ingestion.base import BaseAdapter, IngestionContext, RawArtefact
-from ingestion.http import fetch_bytes
+from ingestion.http import FetchError, fetch_bytes
 from ingestion.normalizers.air_quality import (
     POLLUTANT_INDICATORS,
     aqi_category,
+    parse_datagov,
     parse_feed,
 )
 from ingestion.regions import slugify, state_region_id
@@ -24,19 +27,26 @@ from ingestion.validators.geographic import in_india_bbox
 from ingestion.validators.report import ValidationReport
 
 FEED_URL = "https://airquality.cpcb.gov.in/caaqms/rss_feed"
+# The same CPCB data, republished on data.gov.in (needs DATA_GOV_IN_API_KEY). Used first when a key is
+# set: airquality.cpcb.gov.in refuses connections from many cloud networks.
+DATAGOV_RESOURCE = "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69"
+DATAGOV_URL = f"https://api.data.gov.in/resource/{DATAGOV_RESOURCE}"
+DATAGOV_PAGE = 2000
 DATASET_ID = "cpcb-aqi-realtime"
 
 _IND_COMMON = {"dataset_id": DATASET_ID, "unit": "index", "comparability_key": "cpcb_naqi_scale", "granularity": "hour",
                "aggregation": "mean", "higher_is": "worse", "geographic_levels": ["station", "city", "district", "state"]}
 INDICATORS = [
     {**_IND_COMMON, "id": "aqi", "name": "Air Quality Index (CPCB NAQI)", "short_name": "AQI",
-     "description": "Station Air Quality Index on CPCB's National AQI scale (0-500), as published in the CAAQMS feed.",
-     "methodology": "As published by CPCB. Regional values are INDIQ means of station AQI values at the latest common hour; "
+     "description": "Station Air Quality Index on CPCB's National AQI scale (0-500).",
+     "methodology": "CPCB's station AQI: the highest pollutant sub-index, given when at least three pollutants (one of them PM2.5 or PM10) report. "
+                    "Taken from the CAAQMS feed, or computed by that same rule from the sub-indices CPCB publishes on data.gov.in. Regional values are INDIQ means of station AQI values at the latest common hour; "
                     "they are not official CPCB city AQI bulletins."},
     *[
         {**_IND_COMMON, "id": ind, "name": f"{pid.replace('OZONE', 'O₃')} sub-index", "short_name": pid.replace("OZONE", "O₃"),
-         "description": f"Hourly {pid} sub-index on the CPCB NAQI scale (0-500), as published.",
-         "methodology": "Sub-index as published by CPCB; concentrations are not republished because the feed does not document their units."}
+         "description": f"{pid} sub-index on the CPCB NAQI scale (0-500), as published by CPCB.",
+         "methodology": "The sub-index CPCB builds the station AQI from (published as 'Avg'). Until 9 Dec 2026 INDIQ stored the feed's "
+                        "'Hourly_sub_index' instead; values before that date use that definition."}
         for pid, ind in POLLUTANT_INDICATORS.items()
     ],
 ]
@@ -44,7 +54,7 @@ INDICATORS = [
 
 class CpcbRealtimeAdapter(BaseAdapter):
     id = "cpcb-caaqms"
-    schedule = {"minute": 25}  # hourly; CPCB updates stations on the hour
+    schedule = {"minute": 40}  # hourly; CPCB updates on the hour and data.gov.in about 30 minutes later
     source = {
         "id": "cpcb-caaqms",
         "name": "CPCB CAAQMS live feed",
@@ -61,7 +71,7 @@ class CpcbRealtimeAdapter(BaseAdapter):
         "description": (
             "Station-level National Air Quality Index (NAQI) values and pollutant sub-indices (PM2.5, PM10, NO₂, SO₂, CO, O₃, NH₃) "
             "from the Continuous Ambient Air Quality Monitoring Stations operated by CPCB and State Pollution Control Boards. "
-            "INDIQ polls the public feed hourly, links each station to its district and state with a point-in-polygon join, "
+            "INDIQ polls CPCB's data hourly (through data.gov.in's republication when an API key is configured, otherwise the CAAQMS feed), links each station to its district and state with a point-in-polygon join, "
             "and keeps every snapshot so that history builds up over time."
         ),
         "category": "air-quality",
@@ -70,7 +80,7 @@ class CpcbRealtimeAdapter(BaseAdapter):
         "source_url": FEED_URL,
         "license_name": "Government Open Data License – India",
         "license_url": "https://data.gov.in/government-open-data-license-india",
-        "attribution": "Source: Central Pollution Control Board, CAAQMS network (airquality.cpcb.gov.in).",
+        "attribution": "Source: Central Pollution Control Board, CAAQMS network (airquality.cpcb.gov.in; also via data.gov.in).",
         "citation": "Central Pollution Control Board. Continuous Ambient Air Quality Monitoring — real-time AQI feed.",
         "update_frequency": "hourly",
         "expected_update_days": 1 / 24,
@@ -85,7 +95,8 @@ class CpcbRealtimeAdapter(BaseAdapter):
         ),
         "caveats": [
             "The live feed only exposes the latest hour. History begins when INDIQ starts polling.",
-            "Sub-indices are published values on the 0-500 NAQI scale. Raw concentrations are not republished because their units are undocumented in the feed.",
+            "Sub-indices are CPCB's published values on the 0-500 NAQI scale (the feed's Min/Max/Avg are sub-index values, not concentrations).",
+            "When data arrives through data.gov.in, which omits the AQI, INDIQ computes the station AQI by CPCB's rule (highest sub-index, at least three pollutants including PM). Checked against the CAAQMS feed, this reproduces CPCB's AQI.",
             "Averages of station AQIs are INDIQ calculations, not official CPCB city AQI bulletins.",
         ],
         "schema_fields": [
@@ -103,12 +114,41 @@ class CpcbRealtimeAdapter(BaseAdapter):
         return timedelta(hours=24)
 
     def fetch(self, ctx: IngestionContext) -> list[RawArtefact]:
+        if ctx.settings.data_gov_in_api_key:
+            try:
+                return [self._fetch_datagov(ctx)]
+            except FetchError as exc:
+                ctx.log("warning", "cpcb.datagov_failed", error=str(exc))
         res = fetch_bytes(FEED_URL, max_bytes=20 * 1024 * 1024)
         return [RawArtefact("caaqms.xml", res.content, res.sha256, res.url)]
 
+    @staticmethod
+    def _fetch_datagov(ctx: IngestionContext) -> RawArtefact:
+        records: list[dict] = []
+        offset, total = 0, None
+        while total is None or offset < total:
+            res = fetch_bytes(DATAGOV_URL, params={"api-key": ctx.settings.data_gov_in_api_key, "format": "json", "limit": DATAGOV_PAGE, "offset": offset},
+                              max_bytes=20 * 1024 * 1024, attempts=3)
+            try:
+                body = json.loads(res.content)
+            except ValueError as exc:
+                raise FetchError("data.gov.in returned invalid JSON") from exc
+            page = body.get("records") or []
+            total = int(body.get("total") or 0)
+            records.extend(page)
+            if not page:
+                break
+            offset += len(page)
+        if not records:
+            raise FetchError("data.gov.in returned no air-quality records")
+        # Canonical bytes: identical data hashes identically, so an unchanged hour adds no version.
+        content = json.dumps(sorted(records, key=lambda r: (r.get("station", ""), r.get("pollutant_id", ""))), sort_keys=True, ensure_ascii=False).encode()
+        # The stored URL never carries the API key.
+        return RawArtefact("datagov_aqi.json", content, hashlib.sha256(content).hexdigest(), DATAGOV_URL)
+
     def transform(self, ctx: IngestionContext, raw: list[RawArtefact], report: ValidationReport) -> dict[str, pd.DataFrame]:
         db = ctx.db
-        obs = parse_feed(raw[0].content)
+        obs = parse_datagov(json.loads(raw[0].content)) if raw[0].name.endswith(".json") else parse_feed(raw[0].content)
         ctx.log("info", "cpcb.parsed", stations=len(obs))
         counts = Counter(o.external_id for o in obs)
         report.add_issue("duplicate_station_in_feed", sum(c - 1 for c in counts.values() if c > 1))

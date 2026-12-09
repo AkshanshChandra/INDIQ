@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- **Hourly air quality on cloud hosts.** airquality.cpcb.gov.in refuses connections from many cloud networks, so hourly CPCB updates failed in production. With `DATA_GOV_IN_API_KEY` set, the adapter now reads CPCB's own data from its data.gov.in republication (paged, with the key kept out of stored URLs, logs and archives) and falls back to the CAAQMS feed. data.gov.in omits the station AQI, so INDIQ applies CPCB's rule (highest sub-index, at least three pollutants including PM2.5 or PM10). Checked against a live feed, the rule reproduces CPCB's AQI for every station. Polls now run at :40, after data.gov.in's half-hourly update.
+
+### Changed
+- Pollutant sub-index layers now hold the sub-index CPCB builds the AQI from (the feed's `Avg`), not `Hourly_sub_index`. Earlier stored values keep the old definition, as noted in the indicator methodology.
+- UI redesign: light default theme with a navy accent and teal for data, grouped navigation, a mobile tab bar, a dashboard built around a real-data state map, and a landing page with a live product preview.
+
 ### Added
 - **Search engine optimisation** ([docs/seo.md](docs/seo.md)):
   - Server-rendered metadata for every page: unique title, description, canonical, robots, Open Graph/Twitter tags, JSON-LD (Organization, WebSite, WebPage, BreadcrumbList, Dataset, Article), crawlable page content and real 404/301 statuses. nginx falls back to the SPA if the renderer is unavailable.

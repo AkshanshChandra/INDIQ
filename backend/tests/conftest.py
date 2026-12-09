@@ -102,8 +102,8 @@ def cpcb_xml(observed: datetime | None = None) -> bytes:
 
     def station(name: str, lat: float, lon: float, aqi: str, pm25: str) -> str:
         return (f'<Station id="{name}" lastupdate="{t}" latitude="{lat}" longitude="{lon}">'
-                f'<Pollutant_Index id="PM2.5" Min="10" Max="90" Avg="50" Hourly_sub_index="{pm25}"/>'
-                f'<Pollutant_Index id="NO2" Min="1" Max="9" Avg="5" Hourly_sub_index="NA"/>'
+                f'<Pollutant_Index id="PM2.5" Min="10" Max="{pm25}" Avg="{pm25}" Hourly_sub_index="{pm25}"/>'
+                f'<Pollutant_Index id="NO2" Min="NA" Max="NA" Avg="NA" Hourly_sub_index="NA"/>'
                 f'<Air_Quality_Index Value="{aqi}" Predominant_Parameter="PM2.5"/></Station>')
 
     return (

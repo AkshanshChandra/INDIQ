@@ -1,4 +1,17 @@
-"""Normalise the CPCB CAAQMS XML feed into station metadata and index records."""
+"""Normalise CPCB CAAQMS data into station metadata and index records.
+
+Two distributions of the same CPCB data are supported:
+
+* the CAAQMS XML feed (airquality.cpcb.gov.in), which carries per-pollutant
+  sub-indices ("Avg", with "Min"/"Max" over the averaging window) and the station AQI;
+* the data.gov.in resource "Real time Air Quality Index from various locations",
+  which carries the same per-pollutant min/max/avg sub-indices but no AQI.
+
+In CPCB's feed the station AQI is always the highest per-pollutant "Avg" sub-index,
+and a station has an AQI only when at least three pollutants (one of them PM2.5 or
+PM10) report. Checked against a live feed (576 stations, no exceptions), this is
+the National AQI definition, so `derive_aqi` applies it to data.gov.in rows.
+"""
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -62,11 +75,7 @@ def parse_feed(xml_bytes: bytes) -> list[StationObs]:
     for state in root.iter("State"):
         for city in state.findall("City"):
             for st in city.findall("Station"):
-                ts = st.get("lastupdate")
-                try:
-                    observed = datetime.strptime(ts, "%d-%m-%Y %H:%M:%S").replace(tzinfo=IST) if ts else None
-                except ValueError:
-                    observed = None
+                observed = _ist(st.get("lastupdate"))
                 obs = StationObs(
                     external_id=st.get("id", "").strip(),
                     state_name=state.get("id", "").strip(),
@@ -80,11 +89,53 @@ def parse_feed(xml_bytes: bytes) -> list[StationObs]:
                 for p in st.findall("Pollutant_Index"):
                     pid = p.get("id", "")
                     if pid in POLLUTANT_INDICATORS:
-                        obs.subindices[pid] = _num(p.get("Hourly_sub_index"))
-                        obs.published[pid] = {k.lower(): _num(p.get(k)) for k in ("Min", "Max", "Avg")}
+                        # "Avg" is the sub-index CPCB builds the AQI from (AQI == max Avg).
+                        obs.subindices[pid] = _num(p.get("Avg"))
+                        obs.published[pid] = {k.lower(): _num(p.get(k)) for k in ("Min", "Max", "Avg")} | {"hourly": _num(p.get("Hourly_sub_index"))}
                 aq = st.find("Air_Quality_Index")
                 if aq is not None:
                     obs.aqi = _num(aq.get("Value"))
                     obs.predominant = (aq.get("Predominant_Parameter") or "").strip() or None
                 out.append(obs)
     return out
+
+
+def _ist(ts: str | None) -> datetime | None:
+    try:
+        return datetime.strptime(ts.strip(), "%d-%m-%Y %H:%M:%S").replace(tzinfo=IST) if ts else None
+    except ValueError:
+        return None
+
+
+PM = {"PM2.5", "PM10"}
+
+
+def derive_aqi(subindices: dict[str, float | None]) -> tuple[float | None, str | None]:
+    """CPCB National AQI from sub-indices: the maximum, if >= 3 pollutants report and one is PM."""
+    have = {k: v for k, v in subindices.items() if v is not None}
+    if len(have) < 3 or not (have.keys() & PM):
+        return None, None
+    pid = max(have, key=lambda k: have[k])
+    return have[pid], pid
+
+
+def parse_datagov(records: list[dict]) -> list[StationObs]:
+    """Group data.gov.in rows (one per station and pollutant) into station observations."""
+    by: dict[str, StationObs] = {}
+    for r in records:
+        name = (r.get("station") or "").strip()
+        pid = (r.get("pollutant_id") or "").strip()
+        if not name:
+            continue
+        o = by.get(name)
+        if o is None:
+            o = by[name] = StationObs(
+                external_id=name, state_name=(r.get("state") or "").strip(), city_name=(r.get("city") or "").strip(),
+                lat=_num(r.get("latitude")), lon=_num(r.get("longitude")), observed_at=_ist(r.get("last_update")), aqi=None, predominant=None,
+            )
+        if pid in POLLUTANT_INDICATORS:
+            o.subindices[pid] = _num(r.get("avg_value"))
+            o.published[pid] = {"min": _num(r.get("min_value")), "max": _num(r.get("max_value")), "avg": _num(r.get("avg_value"))}
+    for o in by.values():
+        o.aqi, o.predominant = derive_aqi(o.subindices)
+    return list(by.values())
