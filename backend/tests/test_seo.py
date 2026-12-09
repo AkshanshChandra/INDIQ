@@ -89,6 +89,10 @@ def test_home_and_dataset_structured_data(client, shell):
     home = client.get(f"{S}/render/").text
     ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', home, re.S).group(1))
     assert {n["@type"] for n in ld["@graph"]} == {"WebPage", "Organization", "WebSite"}
+    org = next(n for n in ld["@graph"] if n["@type"] == "Organization")
+    assert org["founder"] == {"@type": "Person", "name": "Akshansh Chandra", "sameAs": ["https://github.com/AkshanshChandra"],
+                              "image": "https://indiq.co.in/people/akshansh-chandra.jpg"}
+    assert "<h2>Built by</h2>" in home and "Akshansh Chandra</a>" in home
     ds = client.get(f"{S}/render/datasets/mospi-state-accounts").text
     graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', ds, re.S).group(1))["@graph"]
     d = next(n for n in graph if n["@type"] == "Dataset")

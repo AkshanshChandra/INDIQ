@@ -5,7 +5,7 @@ import { buttonClass } from '@/components/ui/Button'
 import { GithubMark } from '@/components/ui/GithubMark'
 import { Logo } from '@/components/navigation/Logo'
 import { REPO_URL } from '@/components/navigation/Sidebar'
-import { BRAND } from '@/brand'
+import { BRAND, CREATOR } from '@/brand'
 import { useTheme } from '@/contexts/ThemeContext'
 
 const LINKS = [
@@ -51,7 +51,8 @@ export function Footer() {
           <Logo />
           <p className="mt-3 text-[14px] font-medium text-ink-1">{BRAND.tagline}</p>
           <p className="mt-1.5 max-w-xs text-[13px] text-ink-3">India's public data, decoded: interactive maps, state and district statistics and official datasets, with the source of every number.</p>
-          <p className="mt-4 text-[12px] text-ink-3">© {COPYRIGHT_YEAR} INDIQ contributors · Code: MIT licence · Data: see each dataset's licence and attribution.</p>
+          <p className="mt-4 text-[12.5px] text-ink-2">Built by {CREATOR.links.github ? <a href={CREATOR.links.github} target="_blank" rel="noreferrer me" className="font-medium text-ink-1 hover:text-accent">{CREATOR.name}</a> : CREATOR.name}</p>
+          <p className="mt-1 text-[12px] text-ink-3">© {COPYRIGHT_YEAR} INDIQ contributors · Code: MIT licence · Data: see each dataset's licence and attribution.</p>
         </div>
         {[
           { title: 'India data', links: [['Economy', '/economy'], ['India profile', '/india'], ['States and UTs', '/states'], ['Districts', '/districts'], ['Sources and coverage', '/economy/sources']] },

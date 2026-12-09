@@ -29,6 +29,10 @@ from app.services import articles, economy
 from ingestion.regions import slugify
 
 SITE_NAME = "INDIQ"
+# The person behind INDIQ (keep in step with CREATOR in frontend/src/brand.ts).
+CREATOR_NAME = "Akshansh Chandra"
+CREATOR_LINKS = ["https://github.com/AkshanshChandra"]
+CREATOR_PHOTO = "/people/akshansh-chandra.jpg"
 TAGLINE = "India, Decoded."
 DEFAULT_IMAGE = "/brand/og-image.png"
 INDEX, NOINDEX = "index,follow", "noindex,follow"
@@ -170,7 +174,8 @@ def stats_table(cards: list[dict], caption: str) -> str:
 def org_nodes() -> list[dict]:
     site = site_url()
     org = {"@type": "Organization", "@id": site + "/#organization", "name": SITE_NAME, "slogan": TAGLINE, "url": site + "/",
-           "logo": site + "/brand/icon-512.png", "sameAs": ["https://github.com/AkshanshChandra/civicpulse"]}
+           "logo": site + "/brand/icon-512.png", "sameAs": ["https://github.com/AkshanshChandra/civicpulse"],
+           "founder": {"@type": "Person", "name": CREATOR_NAME, "sameAs": CREATOR_LINKS, "image": site + CREATOR_PHOTO}}
     web = {"@type": "WebSite", "@id": site + "/#website", "url": site + "/", "name": SITE_NAME, "alternateName": f"{SITE_NAME} — {TAGLINE}",
            "description": "Open platform for India's public data: maps, state and district statistics and datasets with sources.",
            "publisher": {"@id": site + "/#organization"}, "inLanguage": "en-IN"}
@@ -255,6 +260,7 @@ def _home(db: Session) -> Page:
                                          ("Insights", "/insights"), ("Developer API", "/developers")])
         + "<h2>States and union territories</h2>" + links_html([(n, f"/states/{s}") for s, (_, n) in states.items()])
         + "<h2>Datasets</h2>" + links_html([(d.title, f"/datasets/{d.id}") for d in datasets])
+        + f"<h2>Built by</h2><p>INDIQ is designed and built by <a href=\"{esc(CREATOR_LINKS[0])}\" rel=\"me\">{esc(CREATOR_NAME)}</a>.</p>"
     )
     return Page("/", f"{SITE_NAME} — {TAGLINE} India's Public Data, Maps and Statistics",
                 "Explore India's public data through interactive maps and state and district statistics: economy, poverty, population, "

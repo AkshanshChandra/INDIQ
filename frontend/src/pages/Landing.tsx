@@ -1,10 +1,11 @@
 import { clsx } from 'clsx'
-import { ArrowRight, ArrowUpRight, BadgeCheck, CloudRain, Database, FileSearch, GitBranch, Layers, Map as MapIcon, Radio, ShieldCheck, Users, Wind } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, AtSign, BadgeCheck, CloudRain, Database, FileSearch, Flag, GitBranch, Globe, Layers, Link2, Mail, Map as MapIcon, Radio, ShieldCheck, Users, Wind } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { rise, stagger } from '@/animations/motion'
+import { CREATOR } from '@/brand'
 import { useDataset, useDatasets, useGeojson, useInsights, useMapValues, useOverview, useSeries, useStations } from '@/api/hooks'
 import { IndiaSvgMap, type SvgMarker } from '@/components/maps/IndiaSvgMap'
 import { Footer, PublicNav } from '@/components/layout/PublicNav'
@@ -361,6 +362,52 @@ function DeveloperSection() {
   )
 }
 
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+
+/** Who builds INDIQ, with only the links that have been filled in (src/brand.ts). */
+function Creator() {
+  const { name, photo, role, bio, email, links } = CREATOR
+  const items = [
+    links.github && { href: links.github, label: 'GitHub', icon: <GithubMark className="size-4" /> },
+    links.linkedin && { href: links.linkedin, label: 'LinkedIn', icon: <Link2 size={16} aria-hidden /> },
+    links.x && { href: links.x, label: 'X', icon: <AtSign size={16} aria-hidden /> },
+    links.website && { href: links.website, label: 'Website', icon: <Globe size={16} aria-hidden /> },
+    email && { href: `mailto:${email}`, label: email, icon: <Mail size={16} aria-hidden /> },
+  ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode }[]
+  return (
+    <section aria-labelledby="creator-h" className="mx-auto max-w-[1240px] px-5 pb-20">
+      <Reveal>
+        <div className="grid gap-6 rounded-[14px] border border-line bg-surface-1 px-6 py-8 md:grid-cols-[auto_1fr_auto] md:items-center md:px-10">
+          {photo ? (
+            <img src={photo} alt={`Portrait of ${name}`} width={112} height={112} loading="lazy" decoding="async"
+              className="size-24 rounded-full border border-line object-cover ring-4 ring-accent/10 md:size-28" />
+          ) : (
+            <div className="grid size-16 place-items-center rounded-full border border-accent/40 bg-accent-soft text-[20px] font-semibold tracking-[-0.02em] text-accent" aria-hidden>
+              {initials(name)}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="eyebrow mb-1 text-accent">Built by</p>
+            <h2 id="creator-h" className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-ink-1">{name}</h2>
+            {role && <p className="mt-0.5 text-[13.5px] text-ink-3">{role}</p>}
+            <p className="mt-2 max-w-2xl text-[14.5px] text-ink-2">
+              {bio || `INDIQ is designed and built by ${name}. Questions, corrections or ideas about the data are welcome: report a wrong number and it will be checked against the source.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 md:justify-end">
+            {items.map((it) => (
+              <a key={it.href} href={it.href} target={it.href.startsWith('mailto:') ? undefined : '_blank'} rel="noreferrer me" className={buttonClass('secondary', 'md')}>
+                {it.icon}{it.label}
+              </a>
+            ))}
+            <a href={`${REPO_URL}/issues/new`} target="_blank" rel="noreferrer" className={buttonClass('outline', 'md')}><Flag size={16} aria-hidden /> Report a data issue</a>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  )
+}
+
 function OpenSource() {
   return (
     <section className="mx-auto max-w-[1240px] px-5 py-20">
@@ -402,6 +449,7 @@ export default function Landing() {
         <Transparency />
         <DeveloperSection />
         <OpenSource />
+        <Creator />
       </main>
       <Footer />
     </div>
