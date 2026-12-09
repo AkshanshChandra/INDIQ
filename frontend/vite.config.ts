@@ -17,10 +17,15 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('maplibre-gl')) return 'maplibre'
-          if (id.includes('recharts') || id.includes('d3-')) return 'charts'
-          if (id.includes('node_modules')) return 'vendor'
+        // Explicit chunk groups (Rolldown). React gets its own high-priority group: otherwise it can be grouped with
+        // Recharts, and every page (including the landing page) downloads the chart library before it can render.
+        advancedChunks: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|use-sync-external-store)[\\/]/, priority: 40 },
+            { name: 'maplibre', test: /node_modules[\\/]maplibre-gl[\\/]/, priority: 30 },
+            { name: 'charts', test: /node_modules[\\/](recharts|d3-[a-z-]+|victory-vendor|es-toolkit|@reduxjs|immer|reselect|redux|react-redux|decimal\.js-light|eventemitter3)[\\/]/, priority: 20 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 10 },
+          ],
         },
       },
     },

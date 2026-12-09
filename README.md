@@ -7,9 +7,9 @@
 
 ### India, Decoded.
 
-An open geospatial data platform for India: interactive maps, regional analytics and public datasets, with the source of every number.
+An open data and economic intelligence platform for India: interactive maps, state and district economic profiles, regional analytics and public datasets, with the source of every number.
 
-**v0.2.0** · [Features](#features) · [Getting started](#getting-started) · [API](#api-documentation) · [Data sources](#data-sources) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md)
+**v0.3.0** · [Features](#features) · [Economic Intelligence](#economic-intelligence) · [Getting started](#getting-started) · [API](#api-documentation) · [Data sources](#data-sources) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md)
 
 ![INDIQ landing page](docs/screenshots/landing.png)
 
@@ -21,12 +21,13 @@ An open geospatial data platform for India: interactive maps, regional analytics
 
 India publishes a great deal of open data, but it is spread across portals, file formats and boundary versions. Comparing a district's monsoon with its air quality and population usually means three downloads, two spreadsheets and a lot of guesswork about which boundaries each number refers to.
 
-**INDIQ** ingests that data directly from the official publishers. It validates and normalises it, joins it to one consistent geography of states and districts in PostGIS, and serves it through an interactive map, region dashboards and a versioned REST API. Every value can be traced to its publisher, licence, dataset version and method, and INDIQ says plainly when a number is an aggregate, an estimate or missing.
+**INDIQ** ingests that data directly from the official publishers (CPCB, IMD, the Census, MoSPI and NITI Aayog). It validates and normalises it, joins it to one consistent geography of states and districts in PostGIS, and serves it through an interactive map, region dashboards and a versioned REST API. Every value can be traced to its publisher, licence, dataset version and method, and INDIQ says plainly when a number is an aggregate, an estimate or missing.
 
 **Who it is for**
 * **Journalists, researchers and students** who need a quick, citable answer to "what does the data say about this place?"
 * **Civic technologists and analysts** who want clean, versioned Indian public data through an API instead of hand-cleaning downloads.
 * **Policy and NGO teams** comparing regions, or tracking rainfall and air quality over time.
+* **Anyone asking how a state or district is doing economically**: domestic product, per capita income, jobs, industry, poverty and household amenities, with the period, method and source of each figure.
 
 INDIQ is open source (MIT) and stores only data from the sources listed under [Data sources](#data-sources). Nothing is typed in by hand, and there is no sample or mock data in the product.
 
@@ -39,13 +40,27 @@ Status key: ✅ implemented · 🟡 partially implemented · 🗺️ planned (se
 |---|---|---|
 | ✅ | **Interactive India map** | MapLibre GL over a border-free OpenStreetMap base map (water, roads, towns). All borders come from INDIQ's own boundary data; see [ADR 0005](docs/adr/0005-basemap-without-borders.md). Dark and light map styles. |
 | ✅ | **State and district boundaries** | 36 states/UTs and 735 districts (2021), served as **vector tiles generated in PostGIS**. Only the area in view is fetched, and full-resolution geometry is used from zoom 7. State and district labels. |
-| ✅ | **Data layers** | Shade regions by **air quality**, **rainfall** or **population** (one shaded layer at a time). **Air-quality stations**, state boundaries, district boundaries, labels and the base map each toggle independently. Layers without data are not offered. |
+| ✅ | **Data layers** | Shade regions by **air quality**, **rainfall**, **population**, **economy**, **employment**, **poverty** or **household infrastructure** (one shaded layer at a time). **Air-quality stations**, state boundaries, district boundaries, labels and the base map each toggle independently. Layers without data are not offered. |
 | ✅ | **Choropleths with honest legends** | Quantile classes with every class range labelled, the period's actual min/max, coverage ("533/735 districts") and a hatched *no data* pattern. CPCB AQI uses the official category bands. |
 | ✅ | **Measured vs aggregated** | Station readings are drawn as points. Regional air quality is labelled and drawn lighter as a *mean of the stations inside the region*, not a district-wide measurement. Districts without a station are left blank; nothing is interpolated. |
 | ✅ | **Station clustering** | About 570 CPCB stations, clustered by zoom. A cluster's colour is its worst station, and the tooltip gives the count, worst reading and mean. |
 | ✅ | **Timeline** | A slider over the periods actually stored (11 monsoon seasons, 132 months, hourly AQ snapshots), with step and play buttons and a date range. No tweening between dates. |
 | ✅ | **Region drawer** | Click a state or district: identifiers (region ID, ISO 3166-2, Census 2011 code), the map value and what it means, a trend chart with the current period marked, all indicators, data availability, datasets and boundary provenance. |
 | ✅ | **Search, fullscreen, reset** | Search states, districts and CPCB cities; fly to the result. Fullscreen, reset to India, keyboard zoom, loading and error states, responsive layout. |
+
+### Economic Intelligence
+| | Feature | Details |
+|---|---|---|
+| ✅ | **Economic Overview** (`/economy`) | India's GDP (new 2022-23 series) and growth, GVA, unemployment and participation, multidimensional poverty, household electricity and internet use, per capita income by state, growth and unemployment leaders, India's sector mix and dataset freshness. |
+| ✅ | **State Economy** | Choropleth and ranking of any state indicator (62 economic indicators across 6 categories) with period selection, the India value for the same period, a selection card and the indicator passport. |
+| ✅ | **District Economy** | District maps and rankings for indicators officially published for every district (NITI Aayog MPI 2015-16 and 2019-21 for 699 districts; Census 2011), filtered by state. District Domestic Product is explicitly marked unavailable, with the reason. |
+| ✅ | **Thematic sections** | Industry and Business (ASI factories, workers, output, GVA; industry GVA), Agriculture (GVA by crops, livestock, forestry, fishing), Employment (PLFS by rural/urban), Infrastructure and Development (NFHS electricity, water, sanitation, clean fuel, internet use), Living Standards (MPI, literacy, insurance, urbanisation). |
+| ✅ | **India → state → district profiles** (`/economy/regions/:id`) | Headline indicators, sector composition against India, every indicator with period, revision stage, change, rank (nationally and within the state), parent-state and India references, trend charts and passports. Indicators that are not published at the region's level are listed as unavailable with the levels that do publish them; nothing is substituted. |
+| ✅ | **Economic Comparison Studio** (`/economy/compare`) | Compare 2–8 regions (states, districts, India) on up to 6 indicators or on sector composition. Each comparison is checked: blocked for unsupported levels, totals across levels or no common period; cautioned for revision stages, territory/boundary notes and survey error; base years never mixed. |
+| ✅ | **Dataset passport for every indicator** | Dataset, organisation, original URL, source table, unit, price basis, base year, nature of the value (official estimate, survey estimate, census count, derived), reporting periods, coverage and missing regions, revision stages, last update, version and validation. |
+| ✅ | **Availability matrix** (`/economy/sources`) | All 32 indicator families investigated, with source, coverage actually stored, years, frequency, unit, access method, status and known limitations ([docs/economy.md](docs/economy.md)). |
+| 🟡 | **District economics** | District coverage is limited to poverty (MPI) and Census 2011: no official machine-readable District Domestic Product exists yet. |
+| 🗺️ | **More economic sources** | Crop production, banking, roads, exports, MSME and state accounts on the 2022-23 base; see the matrix for why each is not yet integrated. |
 
 ### Analysis and data
 | | Feature | Details |
@@ -58,6 +73,7 @@ Status key: ✅ implemented · 🟡 partially implemented · 🗺️ planned (se
 | ✅ | **Insights engine** | Rule-based monsoon anomalies, rainfall trends (Theil–Sen + Mann–Kendall), contrasts, AQI hotspots and census rankings. Each comes with evidence and its method, and stays silent below minimum data requirements. |
 | ✅ | **Exports** | CSV/JSON export of any dataset (filtered by indicator, region and dates), chart CSV and SVG downloads. |
 | ✅ | **Command palette** | ⌘K search across regions, datasets, indicators and insights. |
+| ✅ | **Search engine optimisation** | Server-rendered title, description, canonical, Open Graph and JSON-LD for every page, crawlable state and district URLs (`/states/maharashtra/pune`), a database-generated sitemap and optional GA4 / Search Console. See [docs/seo.md](docs/seo.md). |
 | 🟡 | **CSV upload** | Admin-only `POST /ingestion/uploads` with provenance metadata and validation. There is no upload screen in the web app yet. |
 | 🟡 | **data.gov.in connector** | Catalogues selected OGD resources when `DATA_GOV_IN_API_KEY` is set. Records stay at data.gov.in and are not stored or mapped. |
 | 🟡 | **Air-quality history** | CPCB's feed exposes only the latest hour, so history accumulates from the moment INDIQ starts polling hourly. A fresh install starts with one snapshot. |
@@ -82,6 +98,10 @@ Also: light and dark themes, `prefers-reduced-motion` support, skip links and ke
 | ![Light theme map](docs/screenshots/explore-light.jpg) | ![Compare Mumbai and Pune](docs/screenshots/compare.jpg) |
 | **Overview dashboard** | **Dataset Passport** |
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Dataset passport](docs/screenshots/passport.png) |
+| **Economic Overview** | **District economy: poverty by district** |
+| ![Economic overview](docs/screenshots/economy-overview.jpg) | ![District economy](docs/screenshots/economy-districts.jpg) |
+| **State economic profile** | **Economic Comparison Studio** |
+| ![Maharashtra profile](docs/screenshots/economy-profile.jpg) | ![Comparison studio](docs/screenshots/economy-compare.jpg) |
 | **Dataset catalogue** | **Insights** |
 | ![Datasets](docs/screenshots/datasets.png) | ![Insights](docs/screenshots/insights.png) |
 
@@ -98,7 +118,7 @@ All screenshots are of the running application with real data. Regenerate the st
 | **Frontend** | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, TanStack Query 5, React Router 7, Motion (Framer Motion) 15, Recharts 3, Lucide icons, Geist and IBM Plex Mono (self-hosted via Fontsource) |
 | **Mapping** | MapLibre GL JS 6, PostGIS-generated Mapbox Vector Tiles (`ST_AsMVT`), GeoJSON, OpenFreeMap / OpenMapTiles base map |
 | **Backend** | Python 3.12+, FastAPI, Pydantic v2 and pydantic-settings, SQLAlchemy 2, GeoAlchemy2, Alembic, structlog, APScheduler 3 |
-| **Data processing** | pandas, NumPy, SciPy (sparse grid aggregation, trend statistics), openpyxl, defusedxml, httpx |
+| **Data processing** | pandas, NumPy, SciPy (sparse grid aggregation, trend statistics), openpyxl, defusedxml, httpx, pypdf (positional table extraction) |
 | **Storage** | PostgreSQL 16 + PostGIS 3.4 (GiST and trigram indexes), Redis 7 (optional cache; falls back to in-process) |
 | **Infrastructure** | Docker Compose (db, redis, migrate, api, worker, web), nginx (SPA, API proxy, CSP), GitHub Actions |
 | **Testing and quality** | pytest, pytest-cov, respx, ruff · Vitest, Testing Library, jsdom, axe-core, oxlint, `tsc` |
@@ -113,6 +133,8 @@ flowchart LR
     CEN["Census 2011<br/>(XLSX)"]
     GB["DataMeet + LGD<br/>via geoBoundaries"]
     OGD["data.gov.in<br/>(optional, key)"]
+    MOSPI["MoSPI eSankhyiki API<br/>(NAS, PLFS, ASI, NFHS)"]
+    NITI["NITI Aayog MPI 2023<br/>(PDF tables)"]
   end
   Sources --> W["Worker<br/>scheduler + Postgres job queue<br/>fetch → validate → normalise → upsert → version"]
   W --> DB[("PostgreSQL 16 + PostGIS<br/>regions · boundaries · stations<br/>records · versions · insights")]
@@ -124,6 +146,7 @@ flowchart LR
 
 * **Ingestion** (`backend/ingestion`): each source is an adapter (`fetch` → `transform`) run by the worker. The pipeline validates every frame, joins it to `regions` (points to districts with point-in-polygon, names to regions by area-checked matching), upserts records, archives the raw file with a checksum, writes a dataset version with its validation report, recomputes the quality score and regenerates insights.
 * **Geography**: `regions` (country → state → district, plus CPCB cities and two former 2011 states) with `geographic_boundaries` (full-resolution and web-simplified polygons) and `monitoring_stations`. Region IDs are readable slugs: `in`, `in-mh` (ISO 3166-2), `in-mh-pune`, `in-mh-city-mumbai`.
+* **Economic Intelligence**: the same generic model (datasets → indicators → observations) extended with indicator categories and economic metadata (price basis, base year, nature of the value, reference period). Services in `backend/app/services/economy.py` build profiles, distributions, sector breakdowns and checked comparisons; the availability matrix lives in `economy_catalogue.py`.
 * **API** (`backend/app`): read endpoints are cached in Redis and invalidated after each ingestion. Boundary tiles and GeoJSON are cached for a day, observations for minutes. Values carry their `value_type` and any geographic substitution note ([ADR 0004](docs/adr/0004-geographic-substitution-is-explicit.md)).
 * **Frontend** (`frontend/src`): pages are lazy-loaded, data comes through TanStack Query, and the map lives in `components/maps` (style, layers, legend, timeline). MapLibre is isolated in its own chunk.
 
@@ -138,9 +161,14 @@ More in [docs/architecture.md](docs/architecture.md) and the [ADRs](docs/adr).
 | Population, households, area, sex ratio, urbanisation (A-01) | Census of India 2011 (ORGI) | Public XLSX | GoI open data, attribution | Static (2011) | States and 533 of 735 current districts (area-verified matches); redrawn districts have no value |
 | State and district boundaries | [DataMeet](https://datameet.org) (states); Pathways/LGD via [geoBoundaries](https://www.geoboundaries.org) (districts) | Public API | CC BY 2.5 IN (states); ODbL 1.0 (districts) | Static | 36 states/UTs, 735 districts (2021) |
 | Base map (water, roads, towns) | OpenStreetMap contributors via [OpenFreeMap](https://openfreemap.org) / OpenMapTiles | Public vector tiles, no key | OSM data ODbL; attribution "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" shown on the map | Weekly upstream | Global; INDIQ draws no borders or country names from it |
+| State and national accounts: GSDP, NSDP, per capita NSDP, growth, GSVA by industry (base 2011-12); India GDP (base 2022-23) | [MoSPI](https://esankhyiki.mospi.gov.in/) National Accounts Statistics | Public REST API (api.mospi.gov.in), no key | GODL-India, attribution | Monthly check; annual releases, latest years provisional | India and 36 states/UTs, 2011-12 to 2025-26 |
+| Labour force, employment, unemployment (PLFS) | MoSPI | Public REST API | GODL-India | Annual | India and 37 states/UTs; calendar 2022–2025 and July–June 2017-18 to 2023-24 |
+| Registered factories (ASI) | MoSPI | Public REST API | GODL-India | Annual | India and states/UTs, 2008-09 onwards |
+| Household amenities, literacy, internet use (NFHS-4, NFHS-5) | MoHFW/IIPS via MoSPI | Public REST API | GODL-India | Static (survey rounds) | India and states/UTs |
+| Multidimensional poverty (National MPI 2023) | [NITI Aayog](https://www.niti.gov.in/) | PDF tables (read by position, arithmetically checked) | GoI publication, attribution | Static (2015-16, 2019-21) | India, 36 states/UTs, **699 districts** |
 | OGD catalogue (optional) | data.gov.in (NIC/MeitY) | API, **free key required** | GODL-India | Weekly when enabled | Catalogue metadata only |
 
-**Validation example:** INDIQ's all-India 2024 monsoon total is 942 mm, against IMD's published 934.8 mm. The 0.8% gap comes from unweighted cell means. Methods, validation results, the evaluated-but-not-integrated sources and the boundary disclaimer are in **[docs/data.md](docs/data.md)**. Boundaries are for visualisation and statistics only; consult the Survey of India for official boundaries.
+**Validation example:** INDIQ's all-India 2024 monsoon total is 942 mm, against IMD's published 934.8 mm. The 0.8% gap comes from unweighted cell means. Methods, validation results, the evaluated-but-not-integrated sources and the boundary disclaimer are in **[docs/data.md](docs/data.md)**; economic sources, the indicator availability matrix and mapping rules are in **[docs/economy.md](docs/economy.md)**. Boundaries are for visualisation and statistics only; consult the Survey of India for official boundaries.
 
 **Sample data:** none ships with INDIQ. The only synthetic geography is in the backend test fixtures (`backend/tests/conftest.py`, small squares named "Northtest" and so on), used only by the test suite.
 
@@ -150,6 +178,10 @@ More in [docs/architecture.md](docs/architecture.md) and the [ADRs](docs/adr).
 * **Docker** with Compose v2 (for the full stack, or just PostGIS and Redis for local development)
 * For local development: **Python 3.12+** and **Node.js 20+**
 * About 300 MB of disk for the default rainfall years (each IMD year is ~25 MB)
+
+### Production deployment
+
+The live site is deployed with Docker Compose behind Caddy (automatic HTTPS) on a single server: see **[docs/deployment.md](docs/deployment.md)** (server, DNS for indiq.co.in, seed data, backups).
 
 ### Quick start with Docker (everything)
 ```bash
@@ -224,6 +256,7 @@ Interactive docs: **`/api/docs`** (Swagger UI) and **`/api/redoc`**. OpenAPI sch
 | **System** | `GET /health` · `GET /stats/overview` · `GET /search?q=` |
 | **Regions** | `GET /regions` · `GET /regions/geojson` · `GET /regions/{id}` · `/children` · `/indicators` · `/series` · `/datasets` · `GET /cities` |
 | **Geography and maps** | `GET /geo/states` · `GET /geo/districts` · `GET /geo/boundaries/{id}` · `GET /geo/indicators` · `GET /geo/choropleth` · `GET /geo/observations` · `GET /geo/tiles/{state\|district}/{z}/{x}/{y}.pbf` |
+| **Economic intelligence** | `GET /economy/overview` · `/economy/categories` · `/economy/indicators` · `/economy/indicators/{id}` · `/economy/regions/{id}/profile` · `/economy/regions/{id}/sectors` · `/economy/distribution` · `/economy/observations` · `/economy/compare` · `/economy/availability` |
 | **Datasets** | `GET /datasets` · `/datasets/facets` · `/datasets/{id}` · `/records` · `/versions` · `/quality` · `GET /sources` · `GET /indicators` |
 | **Analysis** | `GET /explore/map` · `GET /explore/stations` · `GET /compare` · `POST /comparisons` · `GET /comparisons/{slug}` · `GET /insights` · `GET /insights/{id}` |
 | **Export** | `GET /export/csv` · `GET /export/json` |
@@ -262,6 +295,12 @@ curl "http://localhost:8000/api/v1/compare?regions=in-mh-city-mumbai,in-mh-city-
 # Kerala's monsoon history and a CSV export
 curl "http://localhost:8000/api/v1/regions/in-kl/series?indicator=rainfall_jjas"
 curl -OJ "http://localhost:8000/api/v1/export/csv?dataset=census-2011-population&indicator=sex_ratio"
+# District poverty in Bihar, ranked, with India for the same survey round
+curl "http://localhost:8000/api/v1/economy/distribution?indicator=mpi_headcount&level=district&state=in-br"
+# A district profile: district values, plus state-only indicators listed as unavailable (never substituted)
+curl "http://localhost:8000/api/v1/economy/regions/in-br-araria/profile"
+# A checked comparison: GSDP across district/state/India is blocked; MPI is comparable
+curl "http://localhost:8000/api/v1/economy/compare?regions=in-br-araria,in-br,in&indicators=mpi_headcount,gdp_current"
 # Queue an ingestion run (admin key)
 curl -X POST -H "X-API-Key: cp_…" -H "Content-Type: application/json" -d '{"adapter":"cpcb-caaqms"}' http://localhost:8000/api/v1/ingestion/jobs
 ```
@@ -312,7 +351,7 @@ pytest --cov=app --cov=ingestion          # coverage report
 cd frontend
 npx tsc -b && npm run lint && npm test && npm run build
 ```
-**Current status (v0.2.0):** 96 backend tests pass, with **79% line coverage** of `app` and `ingestion`, covering the API, geo endpoints and vector tiles, the ingestion pipeline, validators, insights and branding. 36 frontend tests pass, covering UI components, the map controls, legend and timeline, the command palette, the API client, formatting and the logo, including axe-core accessibility checks. Tests never call external services. The map canvas itself (WebGL) is not unit-tested and is checked in a browser.
+**Current status (v0.3.0):** 130 backend tests pass, with **81% line coverage** of `app` and `ingestion`, covering the API, geo endpoints and vector tiles, the ingestion pipeline, validators, insights, branding and the Economic Intelligence module (MoSPI parsing and revision selection, territory rules, derived sector shares, NITI MPI table parsing including stray-table removal and the MPI = H × A check, district matching, profiles that never substitute levels, rankings and comparability rules). 42 frontend tests pass, covering UI components, the map controls, legend and timeline, the command palette, the API client, formatting, the logo and the economy components, including axe-core accessibility checks. Tests never call external services. The map canvas itself (WebGL) is not unit-tested and is checked in a browser.
 
 CI (`.github/workflows/ci.yml`) runs the backend suite against PostGIS, the frontend typecheck, lint, tests and build, and a Docker Compose smoke test.
 
@@ -320,11 +359,12 @@ CI (`.github/workflows/ci.yml`) runs the backend suite against PostGIS, the fron
 
 Based on the current state of the repository; none of these is implemented yet.
 
-* **Infrastructure layer** on the map, once a verified, openly licensed dataset is integrated. The layer is deliberately hidden until then.
+* **Economic sources not yet integrated** (reasons in [docs/economy.md](docs/economy.md)): District Domestic Product from state DES publications once a uniform machine-readable release exists (MoSPI's 2022-23-base guideline); state accounts on base 2022-23 when MoSPI publishes them; crop production and irrigation; banking penetration; roads; state exports; UDISE+ school infrastructure (available through the MoSPI API); NFHS district fact sheets.
+* **Physical infrastructure layer** (roads, power capacity) on the map; household infrastructure from NFHS is already available.
 * **CSV upload screen** in the web app for the existing admin upload API.
 * **User accounts and saved map views** (the schema has `users` and `saved_views`, but there is no feature yet).
 * **Longer air-quality history**: CPCB's live feed has no archive, so history depends on continuous polling.
-* **More sources**: IMD district normals, so rainfall can be compared with the long-period average; NFHS and other district-level indicators (candidates are listed in [docs/data.md](docs/data.md)).
+* **More sources**: IMD district normals, so rainfall can be compared with the long-period average (candidates are listed in [docs/data.md](docs/data.md)).
 * **Self-hosted base map** (OpenFreeMap PMTiles) for deployments that must not call third-party tile servers.
 * **Absolute URLs for social previews** once there is a public deployment.
 
@@ -341,9 +381,14 @@ Data is **not** covered by the MIT licence. Each dataset keeps its publisher's l
 
 ## Version and changelog
 
-**Current version: 0.2.0** (8 December 2026), pre-1.0 and under active development. The version is defined in `backend/pyproject.toml`, `backend/app/__init__.py` (reported by `/api/v1/health` and the API docs) and `frontend/package.json`.
+**Current version: 0.3.0** (9 December 2026), pre-1.0 and under active development. The version is defined in `backend/pyproject.toml`, `backend/app/__init__.py` (reported by `/api/v1/health` and the API docs) and `frontend/package.json`.
 
-**What's new in 0.2.0**
+**What's new in 0.3.0**
+* **Economic Intelligence**: national overview, state and district economy, five thematic sections, India/state/district profiles, the Economic Comparison Studio and an availability matrix.
+* Real data from MoSPI (national accounts, PLFS, ASI, NFHS) and NITI Aayog (MPI for 699 districts), each with a full indicator passport.
+* `/api/v1/economy/*` endpoints and economic layers on the Explore map.
+
+**0.2.0**
 * Rebranded as **INDIQ — India, Decoded.**, with a new logo, favicon and app icons, social preview, brand guidelines and branded API docs.
 * A full geospatial map: a border-free base map, vector-tile boundaries, state and district labels, layer toggles, clustered stations, a timeline over stored periods, and honest legends.
 * New `/api/v1/geo/*` endpoints (bounding-box, region, indicator and date filters; vector tiles).
@@ -354,5 +399,6 @@ Data is **not** covered by the MIT licence. Each dataset keeps its publisher's l
 * Census 2011 values exist only for districts whose boundaries have not changed since 2011 (533 of today's 735 districts).
 * The base map depends on OpenFreeMap's free public service (no SLA). The map keeps working without it.
 * The source repository is still named `civicpulse` on GitHub.
+* Economic data: state accounts use base 2011-12 while India's GDP uses 2022-23; the newest years are provisional. No District Domestic Product; district economics cover poverty and Census 2011 only. niti.gov.in refuses automated downloads, so the MPI report may need to be saved manually (`--param file=`).
 
 Full history: **[CHANGELOG.md](CHANGELOG.md)**.

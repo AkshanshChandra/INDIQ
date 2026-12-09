@@ -3,8 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>INDIQ — India, Decoded.</title>
-    <meta name="description" content="INDIQ is an open geospatial data platform for India: interactive maps, regional analytics and public datasets on air quality, rainfall and population, with the source of every number." />
     <meta name="application-name" content="INDIQ" />
     <meta name="theme-color" content="#070b14" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -12,25 +10,33 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <!-- Social previews. Crawlers need absolute URLs: replace the image path with your deployed origin if you host INDIQ publicly. -->
+    <!-- seo:head -->
+    <title>INDIQ — India, Decoded. India's Public Data, Maps and Statistics</title>
+    <meta name="description" content="Explore India's public data through interactive maps and state and district statistics: economy, poverty, population, rainfall and air quality from official sources." />
+    <link rel="canonical" href="https://indiq.co.in/" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://indiq.co.in/" />
     <meta property="og:site_name" content="INDIQ" />
     <meta property="og:title" content="INDIQ — India, Decoded." />
-    <meta property="og:description" content="Explore India's public data through interactive maps, regional analytics and datasets, with the source of every number." />
-    <meta property="og:image" content="/brand/og-image.png" />
+    <meta property="og:description" content="Explore India's public data through interactive maps and state and district statistics, with the source of every number." />
+    <meta property="og:image" content="https://indiq.co.in/brand/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="INDIQ logo with the tagline India, Decoded." />
+    <meta property="og:image:alt" content="INDIQ — India, Decoded." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="INDIQ — India, Decoded." />
-    <meta name="twitter:description" content="Explore India's public data through interactive maps, regional analytics and datasets, with the source of every number." />
-    <meta name="twitter:image" content="/brand/og-image.png" />
+    <meta name="twitter:description" content="Explore India's public data through interactive maps and state and district statistics, with the source of every number." />
+    <meta name="twitter:image" content="https://indiq.co.in/brand/og-image.png" />
+    <!-- /seo:head -->
+    <!-- Page-specific tags above are replaced per URL by the server renderer (backend/app/services/seo.py). -->
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <script>
       try { var q = new URLSearchParams(location.search).get('theme'); if (q === 'light' || q === 'dark') localStorage.setItem('cp-theme', q); var t = localStorage.getItem('cp-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch (e) {}
     </script>
   </head>
   <body>
     <div id="root">
+      <!-- seo:body -->
       <!-- Boot screen, replaced when the app mounts. -->
       <div class="boot" role="status" aria-label="Loading INDIQ">
         <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true">
@@ -46,7 +52,15 @@
       .boot-node { transform-origin: 15.6px 14.2px; animation: boot 1.2s ease-in-out infinite; }
       @keyframes boot { 50% { opacity: .35; transform: scale(.7); } }
       @media (prefers-reduced-motion: reduce) { .boot-node { animation: none; } }
+      /* Server-rendered page content: readable without JavaScript; React replaces it on start. */
+      .seo-prerender { max-width: 980px; margin: 0 auto; padding: 24px 20px 64px; color: #c9d4e3; background: #070b14; font: 15px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      html[data-theme='light'] .seo-prerender { color: #1d2433; background: #f6f5f1; }
+      .seo-prerender h1 { font-size: 26px; line-height: 1.25; margin: 12px 0; } .seo-prerender h2 { font-size: 18px; margin: 28px 0 8px; }
+      .seo-prerender a { color: #2cc7db; } .seo-prerender table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+      .seo-prerender th, .seo-prerender td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(127,140,160,.25); vertical-align: top; }
+      .seo-prerender caption { text-align: left; font-size: 12.5px; opacity: .75; padding: 4px 0; } .seo-prerender ul { padding-left: 20px; }
     </style>
+    <noscript><style>.boot { display: none; }</style></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

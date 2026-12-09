@@ -3,6 +3,9 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { useThemeColors } from '@/hooks/useThemeColors'
 import { formatNumber, formatPeriod } from '@/utils/format'
 
+/** Granularities whose tick label is the full period label; others are shown as a year. `label`: x values are already labels. */
+const TICK_GRANULARITY = new Set(['hour', 'month', 'fiscal_year', 'agri_year', 'survey', 'census', 'label'])
+
 export interface TSSeries { key: string; label: string; colorIndex: number; points: { t: string; value: number | null; n?: number | null }[] }
 
 /** Multi-series line chart on ONE y-axis. Callers must only pass series with the same unit. */
@@ -25,10 +28,10 @@ export function TimeSeriesChart({ series, unit, granularity, reference, markT }:
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 4 }}>
         <CartesianGrid stroke={c.grid} vertical={false} />
-        <XAxis dataKey="t" tickFormatter={(t) => formatPeriod(t, granularity === 'hour' ? 'hour' : granularity === 'month' ? 'month' : 'year')}
+        <XAxis dataKey="t" tickFormatter={(t) => formatPeriod(t, TICK_GRANULARITY.has(granularity) ? granularity : 'year')}
           tick={{ fill: c.text3, fontSize: 11 }} axisLine={{ stroke: c.border }} tickLine={false} minTickGap={28} />
         <YAxis tick={{ fill: c.text3, fontSize: 11, fontFamily: 'IBM Plex Mono' }} axisLine={false} tickLine={false} width={52}
-          tickFormatter={(v) => formatNumber(v, { notation: Math.abs(v) >= 1e5 ? 'compact' : 'standard' })} />
+          tickFormatter={(v) => formatNumber(v, Math.abs(v) >= 1e5 ? { notation: 'compact', maximumFractionDigits: 1 } : {})} />
         {markT && data.some((d) => d.t === markT) && <ReferenceLine x={markT} stroke={c.series[0]} strokeOpacity={0.55} strokeDasharray="3 3" ifOverflow="extendDomain" />}
         {reference && <ReferenceLine y={reference.value} stroke={c.text3} strokeDasharray="4 4" label={{ value: reference.label, fill: c.text3, fontSize: 10.5, position: 'insideTopLeft' }} />}
         <Tooltip cursor={{ stroke: c.text3, strokeWidth: 1 }}

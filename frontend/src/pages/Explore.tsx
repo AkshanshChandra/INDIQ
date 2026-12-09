@@ -24,6 +24,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import type { Choropleth, GeoIndicator } from '@/types/api'
 import { aqiCategory, sequentialColors } from '@/utils/colors'
 import { formatPeriod, formatValue, timeAgo } from '@/utils/format'
+import { track } from '@/analytics'
 
 const DEFAULT_INDICATOR = 'aqi'
 const STATION_DATASET = 'cpcb-aqi-realtime'
@@ -282,7 +283,7 @@ export default function Explore() {
         stations={layers.has('stations') ? stations.data : undefined} labels={labels} renderTooltip={tooltip} insets={insets} fullscreenTarget={stageRef}
         loading={loadingData} onViewportChange={setViewport} fillOpacity={data?.value_type === 'station_mean' ? 0.5 : 0.88}
         ariaLabel={`Map of India${shading && indicator ? ` shaded by ${indicator.name} per ${level}` : ''}. Use the search box to select a region without a mouse.`}
-        onSelect={(id) => select(id, true)}
+        onSelect={(id) => { select(id, true); if (id) track('map_select_region', { region_id: id, map: 'explore' }) }}
         onStationClick={(p) => select(p.district_id ?? p.city_region_id ?? null, true)} />
 
       {/* Left column: controls on top, legend at the bottom. On phones the timeline joins this column. */}

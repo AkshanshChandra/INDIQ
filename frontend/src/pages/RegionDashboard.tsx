@@ -36,7 +36,6 @@ export default function RegionDashboard() {
     if (!r) return
     setRegion({ id: r.id, name: r.name, level: r.level })
     push({ id: r.id, name: r.name, level: r.level })
-    document.title = `${r.name} · INDIQ`
   }, [r, setRegion, push])
   useEffect(() => {
     if (boundary.data) setTimeout(() => mapRef.current?.fitBbox(boundary.data!.bbox, { maxZoom: 8 }), 300)

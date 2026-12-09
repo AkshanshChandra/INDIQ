@@ -3,6 +3,50 @@
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- **Search engine optimisation** ([docs/seo.md](docs/seo.md)):
+  - Server-rendered metadata for every page: unique title, description, canonical, robots, Open Graph/Twitter tags, JSON-LD (Organization, WebSite, WebPage, BreadcrumbList, Dataset, Article), crawlable page content and real 404/301 statuses. nginx falls back to the SPA if the renderer is unavailable.
+  - Crawlable URLs: `/india`, `/states`, `/states/<state>`, `/states/<state>/<district>`, `/districts`. District pages are indexed only when the district has district-level data.
+  - Database-generated `sitemap.xml` with `lastmod`; robots.txt that keeps the public API crawlable; `X-Robots-Tag: noindex` on API responses; trailing-slash redirects.
+  - Optional Google Search Console / Bing verification and Google Analytics 4 (environment variables, injected at request time) with page views, dataset views, downloads, searches and map selections.
+  - Article infrastructure (reviewed JSON files, `/articles`, Article structured data); no articles are published.
+  - Internal links: "India data" footer column, "States and Districts" in the sidebar, all states on the landing page, district and sibling links on region pages.
+- Production deployment for **indiq.co.in**: `deploy/compose.prod.yml` (Caddy with automatic HTTPS; only ports 80/443 public), `deploy/Caddyfile` (www → apex redirect, HSTS), `deploy/.env.example`, `deploy/deploy.sh`, `deploy/backup.sh` and [docs/deployment.md](docs/deployment.md).
+- Absolute social-preview URLs for https://indiq.co.in.
+
+### Fixed
+- The MapLibre worker (`.mjs`) is served as JavaScript; nginx served it as `application/octet-stream`, which stopped the map from loading in production.
+- React is bundled in its own chunk: it had been grouped with Recharts, so every page downloaded the 120 KB (gzipped) chart library before rendering. Initial JavaScript dropped from about 292 KB to 176 KB gzipped.
+- nginx keeps its security headers on every location and sends relative redirects.
+
+## [0.3.0] - 2026-12-09
+Adds the **Economic Intelligence** module: economic and development indicators for India, every state/UT and, where officially published, every district.
+
+### Added
+- Navigation section *Economic Intelligence*: Economic Overview, State Economy, District Economy, Industry and Business, Agriculture, Employment, Infrastructure and Development, Living Standards, Comparison Studio, and Sources and Coverage.
+- Data from official sources, each ingested through the existing pipeline (archived raw payloads, checksums, versions, validation reports):
+  - **MoSPI National Accounts** (eSankhyiki API, base 2011-12): GSDP and NSDP at current and constant prices, per capita NSDP, published growth rates and GSVA by 11 industries and 4 agricultural sub-sectors, for 36 states/UTs from 2011-12, plus India's GDP and GVA on the same base; India's GDP, new series (base 2022-23). The latest revision of each national year is kept and its stage recorded.
+  - **Periodic Labour Force Survey** (MoSPI): LFPR, WPR and unemployment, total/rural/urban, calendar years 2022–2025, female LFPR, and the July–June series 2017-18 to 2023-24.
+  - **Annual Survey of Industries** (MoSPI): registered factories, workers, persons engaged, output, GVA and fixed capital by state, 2008-09 onwards.
+  - **NFHS-4 and NFHS-5** (via MoSPI): household electricity, improved water and sanitation, clean cooking fuel, health insurance, literacy, female schooling and internet use.
+  - **NITI Aayog National MPI 2023**: multidimensional poverty headcount, intensity and MPI for India, 36 states/UTs and 699 districts (2015-16 and 2019-21), read from the report's PDF tables by position and kept only where MPI = H × A holds.
+- Derived primary/secondary/tertiary shares of GVA, computed only when every industry is reported and the industries add up to the total.
+- API `/api/v1/economy`: `overview`, `categories`, `indicators`, `indicators/{id}` (indicator passport), `regions/{id}/profile`, `regions/{id}/sectors`, `distribution`, `observations` (paginated), `compare` (comparability status `ok`/`caution`/`blocked` with reasons and disclosures) and `availability` (the indicator availability matrix with live coverage).
+- Interactive economic choropleths (state and district), ranking tables, India/state/district profiles with drill-down and breadcrumbs, sector composition charts, the Comparison Studio, an indicator passport on every indicator and an availability matrix page.
+- Economic layers (Economy, Employment, Living standards, Household infrastructure) on the Explore map.
+- Migration `0003`: `indicator_categories` and indicator metadata (category, price basis, base year, nature of the value, reference period, breakdown, source table).
+- `docs/economy.md`: sources, availability matrix, mapping rules and methodology. 34 new backend tests (ingestion rules, PDF table parsing, mapping, derivations, API) and 6 new frontend tests.
+
+### Changed
+- Region levels never substitute for each other: a district page lists state-only indicators as *not published for districts*, with the supported levels, the latest period and the source.
+- Time-series charts label fiscal years (2023-24), July–June years and survey rounds (NFHS-5 (2019-21)) as published.
+- Sidebar navigation is grouped into Platform, Economic Intelligence and Build.
+- Backend dependency: `pypdf` (for the NITI Aayog report).
+
+### Not available (investigated)
+- **District Domestic Product**: no national machine-readable series exists. MoSPI's uniform DDP guideline (base 2022-23, June 2026) standardises compilation, but DDP is still published by each state DES, mostly as PDFs. Nothing is allocated or substituted.
+- RBI Handbook of Statistics on Indian States (exports, banking, roads, crops): the document server answers automated requests with a JavaScript challenge, which INDIQ does not bypass.
+- Crop production (data.desagri.gov.in did not respond), MSME (dashboard only), district household amenities from Census 2011 HL-14 (429 of 640 districts on the catalogue).
 
 ## [0.2.0] - 2026-12-08
 The project is now **INDIQ — India, Decoded.** (formerly CivicPulse). This release also adds the full geospatial map.

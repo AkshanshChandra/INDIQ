@@ -1,0 +1,10 @@
+# INDIQ — https://indiq.co.in
+User-agent: *
+Allow: /
+# The app reads public data from /api/v1 while rendering pages, so the API stays crawlable;
+# API responses carry "X-Robots-Tag: noindex" so they never appear in results.
+Disallow: /api/v1/ingestion/
+Disallow: /api/v1/export/
+Disallow: /settings
+
+Sitemap: https://indiq.co.in/sitemap.xml

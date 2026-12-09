@@ -15,6 +15,12 @@ x-backend-env: &backend-env
   RAINFALL_YEARS: ${RAINFALL_YEARS:-2015-2025}
   RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-240}
   DATA_CACHE_DIR: /app/data/cache
+  # Search engines and analytics (optional; see docs/seo.md)
+  SITE_URL: ${SITE_URL:-https://indiq.co.in}
+  SEO_SHELL_URL: http://web/index.html
+  GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
+  GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+  BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
 
 services:
   db:

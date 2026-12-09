@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { AlertTriangle, CheckCircle2, ChevronDown, Copy, Download, ExternalLink, FileJson, Info, XCircle } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { api, API_BASE } from '@/api/client'
@@ -19,6 +19,7 @@ import { Tabs } from '@/components/ui/Tabs'
 import type { DatasetDetail, DataRecord, Version } from '@/types/api'
 import { aqiCategory } from '@/utils/colors'
 import { CATEGORY_LABEL, formatDate, formatDateTime, formatNumber, formatPeriod, FREQUENCY_LABEL, LEVEL_LABEL, timeAgo } from '@/utils/format'
+import { track } from '@/analytics'
 
 type Tab = 'overview' | 'passport' | 'preview' | 'charts' | 'api' | 'versions'
 
@@ -221,8 +222,8 @@ function Preview({ d }: { d: DatasetDetail }) {
           </select>
         </label>
         <div className="ml-auto flex gap-2">
-          <a href={api.exportUrl('csv', { dataset: d.id, indicator, region: region || undefined })} className={buttonClass('secondary', 'md')} download><Download size={14} aria-hidden /> CSV</a>
-          <a href={api.exportUrl('json', { dataset: d.id, indicator, region: region || undefined })} className={buttonClass('secondary', 'md')} download><FileJson size={14} aria-hidden /> JSON</a>
+          <a href={api.exportUrl('csv', { dataset: d.id, indicator, region: region || undefined })} onClick={() => track('file_download', { dataset_id: d.id, file_extension: 'csv' })} className={buttonClass('secondary', 'md')} download><Download size={14} aria-hidden /> CSV</a>
+          <a href={api.exportUrl('json', { dataset: d.id, indicator, region: region || undefined })} onClick={() => track('file_download', { dataset_id: d.id, file_extension: 'json' })} className={buttonClass('secondary', 'md')} download><FileJson size={14} aria-hidden /> JSON</a>
         </div>
       </div>
       {records.isError ? <ErrorState error={records.error} onRetry={() => records.refetch()} /> : (
@@ -339,6 +340,7 @@ export default function DatasetDetails() {
   const [params, setParams] = useSearchParams()
   const tab = (params.get('tab') as Tab) ?? 'overview'
   const { data: d, isLoading, isError, error, refetch } = useDataset(id)
+  useEffect(() => { if (d) track('view_dataset', { dataset_id: d.id, category: d.category }) }, [d])
   if (isLoading) return <div className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-5 w-1/2" /><Skeleton className="h-80" /></div>
   if (isError) return <ErrorState error={error} onRetry={() => refetch()} />
   if (!d) return null
@@ -350,8 +352,8 @@ export default function DatasetDetails() {
         eyebrow={<span className="flex flex-wrap items-center gap-2"><Badge tone="accent">{CATEGORY_LABEL[d.category] ?? d.category}</Badge><QualityBadge score={d.quality?.score} grade={d.quality?.grade} />
           <Badge>{d.integration_status}</Badge></span>}
         actions={<>
-          {canExport && <a href={api.exportUrl('csv', { dataset: d.id })} className={buttonClass('primary', 'md')} download><Download size={14} aria-hidden /> Download CSV</a>}
-          {canExport && <a href={api.exportUrl('json', { dataset: d.id })} className={buttonClass('secondary', 'md')} download><FileJson size={14} aria-hidden /> JSON</a>}
+          {canExport && <a href={api.exportUrl('csv', { dataset: d.id })} onClick={() => track('file_download', { dataset_id: d.id, file_extension: 'csv' })} className={buttonClass('primary', 'md')} download><Download size={14} aria-hidden /> Download CSV</a>}
+          {canExport && <a href={api.exportUrl('json', { dataset: d.id })} onClick={() => track('file_download', { dataset_id: d.id, file_extension: 'json' })} className={buttonClass('secondary', 'md')} download><FileJson size={14} aria-hidden /> JSON</a>}
           <a href={d.source_url} target="_blank" rel="noreferrer" className={buttonClass('outline', 'md')}>Original source <ExternalLink size={13} aria-hidden /></a>
         </>} />
       <Tabs<Tab> label="Dataset sections" value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })}

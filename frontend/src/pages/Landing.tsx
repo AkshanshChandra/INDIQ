@@ -15,6 +15,7 @@ import { GithubMark } from '@/components/ui/GithubMark'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { aqiCategory } from '@/utils/colors'
 import { CATEGORY_LABEL, formatCompact, formatDateTime, formatNumber, FREQUENCY_LABEL, timeAgo } from '@/utils/format'
+import { regionPath, STATE_LIST } from '@/seo/paths'
 
 function Reveal({ children, className }: { children: React.ReactNode; className?: string }) {
   const reduce = useReducedMotion()
@@ -206,7 +207,7 @@ function RegionsSection() {
         </Reveal>
         <div className="grid gap-px overflow-hidden rounded-[12px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {FEATURED_STATES.map((id) => (
-            <Link key={id} to={`/explore?region=${id}`} className="group bg-surface-1 p-5 transition-colors hover:bg-surface-2">
+            <Link key={id} to={regionPath(id)} className="group bg-surface-1 p-5 transition-colors hover:bg-surface-2">
               <p className="flex items-center justify-between text-[15px] font-medium text-ink-1">{names[id] ?? <Skeleton className="h-4 w-24" />}<ArrowUpRight size={15} className="text-ink-3 group-hover:text-ink-1" aria-hidden /></p>
               <dl className="mt-4 space-y-2.5 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2"><dt className="text-ink-3">AQI now</dt><dd>{aqi.data?.values[id] !== undefined ? <AqiChip value={aqi.data.values[id]} size="sm" /> : <span className="text-ink-3">no station</span>}</dd></div>
@@ -215,6 +216,15 @@ function RegionsSection() {
             </Link>
           ))}
         </div>
+        <nav aria-label="All states and union territories" className="mt-8">
+          <p className="eyebrow mb-3">All states and union territories</p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-2 text-[13px]">
+            {STATE_LIST.map((s) => (
+              <li key={s.id}><Link to={regionPath(s.id)} className="text-ink-2 hover:text-accent">{names[s.id] ?? s.slug.replace(/-/g, ' ')}</Link></li>
+            ))}
+            <li><Link to="/districts" className="font-medium text-accent hover:underline">All districts →</Link></li>
+          </ul>
+        </nav>
       </div>
     </section>
   )
@@ -382,7 +392,7 @@ export default function Landing() {
         <div className="border-b border-line">
           <p className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-2 px-5 py-5 text-[12.5px] text-ink-3">
             <span className="eyebrow">Sources</span>
-            {['Central Pollution Control Board', 'India Meteorological Department', 'Census of India', 'DataMeet', 'geoBoundaries'].map((s) => <span key={s}>{s}</span>)}
+            {['Ministry of Statistics and Programme Implementation', 'NITI Aayog', 'Central Pollution Control Board', 'India Meteorological Department', 'Census of India', 'geoBoundaries'].map((s) => <span key={s}>{s}</span>)}
           </p>
         </div>
         <FeaturedDatasets />

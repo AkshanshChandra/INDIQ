@@ -2,6 +2,7 @@ import { Download, Image as ImageIcon } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 
 import { downloadBlob, downloadSvg, slug, toCsv } from '@/utils/download'
+import { track } from '@/analytics'
 
 export interface LegendItem { label: string; color: string; dashed?: boolean }
 
@@ -20,7 +21,7 @@ export function ChartFrame({ title, subtitle, legend, data, children, actions, f
         <div className="flex items-center gap-1" data-print-hide>
           {actions}
           {data && data.length > 0 && (
-            <button onClick={() => downloadBlob(toCsv(data), `${slug(title)}.csv`, 'text/csv')} className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink-1"
+            <button onClick={() => { downloadBlob(toCsv(data), `${slug(title)}.csv`, 'text/csv'); track('file_download', { file_name: `${slug(title)}.csv`, file_extension: 'csv' }) }} className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink-1"
               aria-label={`Download data for ${title} as CSV`} title="Download CSV"><Download size={14} /></button>
           )}
           <button onClick={() => downloadSvg(ref.current, `${slug(title)}.svg`)} className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink-1"

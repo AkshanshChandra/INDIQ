@@ -60,3 +60,22 @@ export const useSeriesRange = (id?: string | null, indicator?: string | null, st
     enabled: !!id && !!indicator, placeholderData: keepPreviousData, staleTime: 5 * MIN })
 export const useRegionChildren = (id?: string | null, level?: string) =>
   useQuery({ queryKey: ['region-children', id, level], queryFn: () => api.regionChildren(id!, level), enabled: !!id, staleTime: 30 * MIN })
+
+// ---------------------------------------------------------------- economic intelligence
+export const useEconCategories = () => useQuery({ queryKey: ['econ-categories'], queryFn: api.econCategories, staleTime: 30 * MIN })
+export const useEconIndicators = (p: { category?: string; level?: string } = {}) =>
+  useQuery({ queryKey: ['econ-indicators', p], queryFn: () => api.econIndicators(p), staleTime: 30 * MIN })
+export const useEconProvenance = (id?: string | null) =>
+  useQuery({ queryKey: ['econ-provenance', id], queryFn: () => api.econProvenance(id!), enabled: !!id, staleTime: 30 * MIN })
+export const useEconOverview = () => useQuery({ queryKey: ['econ-overview'], queryFn: api.econOverview, staleTime: 10 * MIN })
+export const useEconProfile = (id?: string | null) =>
+  useQuery({ queryKey: ['econ-profile', id], queryFn: () => api.econProfile(id!), enabled: !!id, staleTime: 10 * MIN })
+export const useEconSectors = (id?: string | null, period?: string | null, enabled = true) =>
+  useQuery({ queryKey: ['econ-sectors', id, period], queryFn: () => api.econSectors(id!, period), enabled: enabled && !!id, placeholderData: keepPreviousData, staleTime: 10 * MIN })
+export const useEconDistribution = (p: { indicator?: string | null; level: string; period?: string | null; state?: string | null }) =>
+  useQuery({ queryKey: ['econ-dist', p], queryFn: () => api.econDistribution({ ...p, indicator: p.indicator! }), enabled: !!p.indicator,
+    placeholderData: keepPreviousData, staleTime: 10 * MIN, retry: false })
+export const useEconCompare = (regions: string[], indicators: string[], mode: 'history' | 'sectors') =>
+  useQuery({ queryKey: ['econ-compare', regions, indicators, mode], queryFn: () => api.econCompare(regions, indicators, mode),
+    enabled: regions.length >= 2 && (mode === 'sectors' || indicators.length >= 1), placeholderData: keepPreviousData, staleTime: 10 * MIN })
+export const useEconAvailability = () => useQuery({ queryKey: ['econ-availability'], queryFn: api.econAvailability, staleTime: 30 * MIN })

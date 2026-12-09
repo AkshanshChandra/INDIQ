@@ -1,4 +1,5 @@
 import type {
+  AvailabilityRow, EconCategory, EconCompare, EconDistribution, EconIndicatorWithCoverage, EconObservation, EconOverview, EconProfile, EconProvenance, EconSectors,
   BoundaryFeature, Choropleth, CompareResult, DatasetDetail, GeoIndicators, ObservationCollection, RegionLabelCollection, DatasetSummary, DataRecord, Health, Indicator, Insight, Job, JobDetail, MapValues, Overview, Page,
   Region, RegionDetail, RegionIndicator, SearchResult, Series, Source, StationCollection, Version,
 } from '@/types/api'
@@ -92,4 +93,18 @@ export const api = {
   /** Absolute URL template for MapLibre (it cannot resolve relative tile URLs inside its worker). */
   tileUrl: (level: 'state' | 'district') => new URL(`${API_BASE}/geo/tiles/${level}/{z}/{x}/{y}.pbf`, window.location.origin).href.replace(/%7B/g, '{').replace(/%7D/g, '}'),
   exportUrl: (format: 'csv' | 'json', params: Params) => buildUrl(`/export/${format}`, params),
+
+  // ---------------------------------------------------------------- economic intelligence
+  econCategories: () => request<EconCategory[]>('/economy/categories'),
+  econIndicators: (p: { category?: string; level?: string } = {}) => request<EconIndicatorWithCoverage[]>('/economy/indicators', p),
+  econProvenance: (id: string) => request<EconProvenance>(`/economy/indicators/${encodeURIComponent(id)}`),
+  econOverview: () => request<EconOverview>('/economy/overview'),
+  econProfile: (id: string) => request<EconProfile>(`/economy/regions/${encodeURIComponent(id)}/profile`),
+  econSectors: (id: string, period?: string | null) => request<EconSectors>(`/economy/regions/${encodeURIComponent(id)}/sectors`, { period }),
+  econDistribution: (p: { indicator: string; level: string; period?: string | null; state?: string | null }) => request<EconDistribution>('/economy/distribution', p),
+  econCompare: (regions: string[], indicators: string[], mode: 'history' | 'sectors') =>
+    request<EconCompare>('/economy/compare', { regions: regions.join(','), indicators: indicators.join(','), mode }),
+  econAvailability: () => request<AvailabilityRow[]>('/economy/availability'),
+  econObservations: (p: { indicator: string; region?: string; level?: string; page?: number; page_size?: number }) =>
+    request<{ items: EconObservation[]; total: number; page: number; page_size: number }>('/economy/observations', p),
 }

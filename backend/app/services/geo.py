@@ -11,6 +11,7 @@ Value semantics are explicit. Every choropleth carries a `value_type` that says 
 * ``gridded_area_mean``: mean of the IMD 0.25° gridded rainfall cells whose centres fall inside the region.
   IMD builds the grid from rain-gauge records; INDIQ only aggregates it.
 * ``census_enumeration``: Census 2011 totals and ratios for the region (a complete count, not a sample).
+* ``official_estimate`` / ``survey_estimate``: economic statistics published for the region itself (MoSPI, NITI Aayog).
 """
 
 from datetime import datetime
@@ -29,7 +30,10 @@ LAYER_GROUPS: dict[str, dict[str, Any]] = {
     "air_quality": {"label": "Air quality", "datasets": ["cpcb-aqi-realtime"]},
     "rainfall": {"label": "Rainfall", "datasets": ["imd-rainfall-gridded"]},
     "population": {"label": "Population", "datasets": ["census-2011-population"]},
-    "infrastructure": {"label": "Infrastructure", "datasets": []},
+    "economy": {"label": "Economy", "datasets": ["mospi-state-accounts", "mospi-asi-state"]},
+    "employment": {"label": "Employment", "datasets": ["mospi-plfs-state"]},
+    "living": {"label": "Living standards & poverty", "datasets": ["niti-mpi-2023"]},
+    "infrastructure": {"label": "Household infrastructure", "datasets": ["mospi-nfhs-state"]},
 }
 
 VALUE_TYPES: dict[str, dict[str, str]] = {
@@ -47,9 +51,30 @@ VALUE_TYPES: dict[str, dict[str, str]] = {
         "value_type": "census_enumeration",
         "measurement": "Census of India 2011 count for the region. Regions redrawn since 2011 have no value.",
     },
+    "mospi-state-accounts": {
+        "value_type": "official_estimate",
+        "measurement": "State estimate compiled by the State DES and MoSPI (National Accounts, base 2011-12). It is published for the state as a whole; "
+                       "there is no district breakdown.",
+    },
+    "mospi-asi-state": {
+        "value_type": "survey_estimate",
+        "measurement": "Annual Survey of Industries estimate for registered factories in the state (organised manufacturing only).",
+    },
+    "mospi-plfs-state": {
+        "value_type": "survey_estimate",
+        "measurement": "Periodic Labour Force Survey estimate for the state (persons 15+, usual status). Sample survey: small states have wide error margins.",
+    },
+    "niti-mpi-2023": {
+        "value_type": "official_estimate",
+        "measurement": "NITI Aayog estimate from NFHS unit data, published for states and districts. District names are matched to current boundaries.",
+    },
+    "mospi-nfhs-state": {
+        "value_type": "survey_estimate",
+        "measurement": "National Family Health Survey estimate for the state (rural + urban).",
+    },
 }
 
-UNAVAILABLE_REASON = {"infrastructure": "No verified infrastructure dataset is integrated yet, so this layer is not offered."}
+UNAVAILABLE_REASON = {"infrastructure": "No verified household-infrastructure dataset has been ingested in this deployment."}
 
 
 def group_of(dataset_id: str) -> str | None:

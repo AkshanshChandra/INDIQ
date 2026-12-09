@@ -54,6 +54,14 @@ class IndicatorOut(ORM):
     higher_is: str
     geographic_levels: list[str]
     methodology: str | None
+    # Economic metadata (None for indicators outside the Economic Intelligence module)
+    category_id: str | None = None
+    price_basis: str | None = None
+    base_year: str | None = None
+    value_kind: str = "observed"
+    reference_period: str | None = None
+    breakdown: dict[str, Any] = {}
+    source_table: str | None = None
 
 
 class QualityComponent(BaseModel):

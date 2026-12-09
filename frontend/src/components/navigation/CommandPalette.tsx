@@ -8,6 +8,7 @@ import { useSearch } from '@/api/hooks'
 import { Kbd } from '@/components/ui/Section'
 import { useDebounced } from '@/hooks/useDebounced'
 import type { SearchHit } from '@/types/api'
+import { track } from '@/analytics'
 
 const GROUPS = [
   { key: 'regions', label: 'Places', icon: MapPin },
@@ -23,6 +24,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [active, setActive] = useState(0)
   const debounced = useDebounced(q, 160)
   const { data, isFetching } = useSearch(debounced)
+  useEffect(() => { if (debounced.trim().length >= 3) track('search', { search_term: debounced.trim().slice(0, 60) }) }, [debounced])
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)

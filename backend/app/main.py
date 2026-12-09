@@ -12,7 +12,7 @@ from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from app import __version__
-from app.api.v1 import datasets, explore, export, geo, ingestion, insights, regions, system
+from app.api.v1 import datasets, economy, explore, export, geo, ingestion, insights, regions, seo, system
 from app.core.cache import get_cache
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
@@ -65,6 +65,9 @@ async def platform_middleware(request: Request, call_next):  # noqa: ANN001, ANN
     response.headers["X-Frame-Options"] = "DENY"
     if request.url.path.startswith("/api/v1") and request.method == "GET" and "cache-control" not in response.headers:
         response.headers["Cache-Control"] = "public, max-age=60"
+    # API payloads (JSON, tiles) must not appear in search results; rendered pages set their own X-Robots-Tag.
+    if request.url.path.startswith("/api/") and "x-robots-tag" not in response.headers:
+        response.headers["X-Robots-Tag"] = "noindex"
     log.info("request", method=request.method, path=request.url.path, status=response.status_code,
              ms=round((time.perf_counter() - start) * 1000, 1))
     structlog.contextvars.clear_contextvars()
@@ -103,5 +106,5 @@ def redoc() -> HTMLResponse:
     return get_redoc_html(openapi_url=app.openapi_url, title="INDIQ API · Reference", redoc_favicon_url="/favicon.svg")
 
 
-for module in (system, regions, geo, datasets, explore, insights, ingestion, export):
+for module in (system, regions, geo, economy, seo, datasets, explore, insights, ingestion, export):
     app.include_router(module.router, prefix="/api/v1")

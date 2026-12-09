@@ -30,6 +30,18 @@ const GROUPS: { title: string; endpoints: { method: 'GET' | 'POST'; path: string
     { method: 'GET', path: '/geo/observations', desc: 'Station readings at a snapshot as GeoJSON points. Filters: date, bbox, state, district. Paginated.', example: '/geo/observations?indicator=aqi&state=in-ga' },
     { method: 'GET', path: '/geo/tiles/{level}/{z}/{x}/{y}.pbf', desc: 'State or district polygons as Mapbox Vector Tiles (layer "regions").' },
   ] },
+  { title: 'Economic intelligence', endpoints: [
+    { method: 'GET', path: '/economy/overview', desc: 'National overview: headline indicators, state leaders, India sector mix, dataset freshness.', example: '/economy/overview' },
+    { method: 'GET', path: '/economy/categories', desc: 'Indicator categories with live coverage and integration counts.', example: '/economy/categories' },
+    { method: 'GET', path: '/economy/indicators', desc: 'Economic indicators with stored data. Filters: category, level (country|state|district).', example: '/economy/indicators?level=district' },
+    { method: 'GET', path: '/economy/indicators/{id}', desc: 'Indicator passport: source, methodology, base year, price basis, periods, coverage, revisions, versions.', example: '/economy/indicators/pc_nsdp_current' },
+    { method: 'GET', path: '/economy/regions/{id}/profile', desc: 'Economic profile of India, a state/UT or a district; unavailable indicators are listed with the levels that do publish them.', example: '/economy/regions/in-br-araria/profile' },
+    { method: 'GET', path: '/economy/regions/{id}/sectors', desc: 'GVA by industry and primary/secondary/tertiary shares for a fiscal year (period=2023-24).', example: '/economy/regions/in-mh/sectors' },
+    { method: 'GET', path: '/economy/distribution', desc: 'One indicator across states or districts, ranked, with India for the same period. Filters: level, period, state.', example: '/economy/distribution?indicator=mpi_headcount&level=district&state=in-br' },
+    { method: 'GET', path: '/economy/observations', desc: 'Historical observations with revision stage and notes. Filters: region, level, state, start, end. Paginated.', example: '/economy/observations?indicator=plfs_ur&region=in-kl' },
+    { method: 'GET', path: '/economy/compare', desc: 'Compare 2–8 regions on up to 6 indicators (mode=history) or on sector composition (mode=sectors), with comparability status.', example: '/economy/compare?regions=in-br-araria,in-br,in&indicators=mpi_headcount' },
+    { method: 'GET', path: '/economy/availability', desc: 'Indicator availability matrix: source, levels, years, frequency, access, status and limitations.', example: '/economy/availability' },
+  ] },
   { title: 'Datasets', endpoints: [
     { method: 'GET', path: '/datasets', desc: 'Catalogue search. Filters: q, category, state, district, source, format, frequency, status, start, end. Sort: updated|records|quality|title.', example: '/datasets?category=climate' },
     { method: 'GET', path: '/datasets/{id}', desc: 'Dataset Passport: metadata, provenance, schema, quality.', example: '/datasets/imd-rainfall-gridded' },

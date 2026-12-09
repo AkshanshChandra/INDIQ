@@ -156,3 +156,110 @@ export interface RegionLabelCollection {
   type: 'FeatureCollection'; total: number
   features: { type: 'Feature'; id: string; bbox: number[]; geometry: GeoJSON.Point; properties: { id: string; name: string; level: string; state_id: string | null; state_name: string | null; area_km2: number | null } }[]
 }
+
+// ---------------------------------------------------------------- economic intelligence
+export type EconLevel = 'country' | 'state' | 'district'
+export type ValueKind = 'official_estimate' | 'survey_estimate' | 'census_count' | 'derived' | 'allocated_estimate' | 'observed'
+
+export interface EconIndicator {
+  id: string; name: string; short_name: string; description: string; unit: string; category_id: string | null
+  granularity: string; aggregation: string; higher_is: 'better' | 'worse' | 'neutral'; value_kind: ValueKind; value_kind_label: string
+  price_basis: 'current' | 'constant' | null; base_year: string | null; reference_period: string | null; breakdown: Record<string, string>
+  comparability_key: string; dataset_id: string; dataset_title: string | null; provider: string | null; source_url: string | null
+  license_name: string | null; geographic_levels?: string[]
+}
+export interface LevelCoverage { regions: number; records: number; first: string; last: string; first_label?: string; last_label?: string }
+export interface EconIndicatorWithCoverage extends EconIndicator { coverage: Partial<Record<EconLevel, LevelCoverage>>; levels: EconLevel[] }
+
+export interface EconCategory {
+  id: string; name: string; description: string; indicator_count: number; levels_with_data: EconLevel[]
+  families: { integrated: number; partial: number; not_integrated: number }
+}
+
+export interface EconProvenance {
+  indicator: EconIndicator
+  dataset: { id: string; title: string; provider: string; source_url: string; license_name: string; license_url: string | null; attribution: string
+    citation: string | null; methodology: string | null; caveats: string[]; update_frequency: string; source_format: string }
+  source: { id: string; name: string; provider: string; homepage_url: string; access_method: string }
+  methodology: string | null; source_table: string | null; reporting_periods: string[]; latest_source_period: string | null
+  last_updated: string | null; first_collected: string | null
+  version: { number: number; created_at: string; checksum: string | null; records: number; issues: Record<string, number>; checks: { name: string; passed: boolean; detail: string }[] } | null
+  coverage: Partial<Record<EconLevel, LevelCoverage & { expected_regions: number; missing_regions: number }>>
+  geographic_resolution: EconLevel[]; unavailable_levels: EconLevel[]; revision_stages: Record<string, number>
+  records_with_territory_or_boundary_notes: number
+  unit: string; price_basis: string | null; base_year: string | null; value_kind: ValueKind; value_kind_label: string
+}
+
+export interface DistributionItem {
+  region_id: string; name: string; state_id: string | null; state_name: string | null; value: number; rank: number; revision: string | null; notes: string[]
+}
+export interface EconDistribution {
+  indicator: EconIndicator; level: EconLevel; state?: string | null; period: string | null; period_label: string | null
+  periods: { period: string; label: string }[]; items: DistributionItem[]
+  stats: { count?: number; min?: number | null; max?: number | null; median?: number | null; mean?: number | null }
+  national: { value: number; revision: string | null } | null; coverage: { with_data: number; total: number }
+  status: 'ok' | 'unavailable_at_level' | 'period_not_found'
+}
+
+export interface SeriesPointEcon { t: string; label: string; value: number; revision: string | null }
+export interface Rank { rank: number; of: number; scope: string; direction: string }
+export interface ProfileCard {
+  indicator: EconIndicator; status: 'available' | 'unavailable_at_level' | 'no_data_for_region'
+  value?: number; period?: string; period_label?: string; revision?: string | null; notes?: string[]
+  previous?: { value: number; period_label: string; change: number; change_pct: number | null } | null
+  series?: SeriesPointEcon[]; rank?: Rank; state_rank?: Rank
+  national?: { value: number; period_label: string }; parent?: { value: number; period_label: string }
+  reason?: string; supported_levels?: EconLevel[]; latest_period_label?: string | null; source_url?: string | null; dataset_title?: string | null
+}
+export interface EconProfile {
+  region: { id: string; name: string; level: string; state_id: string | null; state_name: string | null; area_km2: number | null }
+  breadcrumbs: { id: string; name: string; level: string }[]
+  headline: ProfileCard[]
+  categories: { id: string; name: string; description: string; available: number; cards: ProfileCard[] }[]
+  district_note: { title: string; detail: string; source: string; source_url: string | null } | null
+  children: { id: string; name: string }[]
+}
+
+export interface SectorGroup { id: 'primary' | 'secondary' | 'tertiary'; label: string; share: number }
+export interface EconSectors {
+  region_id: string; status: 'ok' | 'unavailable' | 'period_not_found'; reason?: string; periods: string[]
+  period?: string; period_label?: string; unit?: string; price_basis?: string; base_year?: string; total_gva?: number; revision?: string | null
+  groups?: SectorGroup[]; industries?: { id: string; name: string; sector: string; value: number; share: number }[]
+  national_groups?: Record<string, number> | null; history?: ({ period_label: string } & Record<'primary' | 'secondary' | 'tertiary', number>)[]; method?: string
+}
+
+export interface ComparePoint { t: string; period_label: string; value: number; revision: string | null; notes: string[] }
+export interface ComparePanel {
+  indicator: EconIndicator; status: 'ok' | 'caution' | 'blocked'; reasons: string[]; cautions: string[]; notes: string[]
+  excluded: { region_id: string; name: string; reason: string }[]
+  series: { region_id: string; name: string; level: string; points: ComparePoint[] }[]
+  latest_common_period: string | null; latest: { region_id: string; name: string; value: number; revision: string | null }[]
+  disclosure: { unit: string; price_basis: string | null; base_year: string | null; reference_period: string | null; value_kind: string; methodology: string | null; source: string; source_url: string }
+}
+export interface EconCompare {
+  regions: { id: string; name: string; level: string; state_id: string | null }[]; mode: 'history' | 'sectors'; panels: ComparePanel[]
+  cross_indicator_notes: string[]
+  sectors?: { status: 'ok' | 'blocked'; reason?: string; period_label?: string; unit?: string
+    rows?: { region_id: string; name: string; groups: SectorGroup[]; industries: { id: string; name: string; sector: string; value: number; share: number }[]; revision: string | null }[]
+    excluded: { region_id: string; reason: string }[] } | null
+}
+
+export interface AvailabilityRow {
+  key: string; family: string; category: string; indicators: string[]; source: string; source_url: string | null; levels: EconLevel[]
+  frequency: string; unit: string; access: string; status: 'integrated' | 'partial' | 'not_integrated' | 'not_ingested'; limitations: string
+  available_years: string | null; regions_with_data: Partial<Record<EconLevel, number>>; records: number; indicators_with_data: string[]
+}
+
+export interface EconKpi { indicator: EconIndicator; value: number; period_label: string; revision: string | null; previous: { value: number; period_label: string } | null }
+export interface EconLeaders { indicator: EconIndicator; period_label: string; national: { value: number } | null; count: number; top: DistributionItem[]; bottom: DistributionItem[] }
+export interface EconOverview {
+  kpis: EconKpi[]; per_capita: { indicator: EconIndicator; period_label: string; count: number; items: DistributionItem[]; stats: EconDistribution['stats'] } | null
+  growth: EconLeaders | null; unemployment: EconLeaders | null; poverty: EconLeaders | null; sectors: EconSectors | null
+  datasets: { id: string; title: string; provider: string; last_ingested_at: string | null; temporal_end: string | null; record_count: number; source_url: string }[]
+  coverage: Partial<Record<EconLevel, number>>; indicator_count: number; notes: string[]
+}
+
+export interface EconObservation {
+  region_id: string; region_name: string; level: string; period_start: string; period_end: string; period_label: string; value: number; unit: string
+  quality_flag: string; status: string; revision: string | null; dataset_version_id: number | null; notes: string[]
+}

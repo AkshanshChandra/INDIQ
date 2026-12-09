@@ -29,6 +29,15 @@ class Settings(BaseSettings):
     # Public rate limit (requests per minute per client IP). 0 disables.
     rate_limit_per_minute: int = 240
 
+    # Public site and search engines. SITE_URL is the canonical origin used in canonical links, sitemaps and JSON-LD.
+    site_url: str = "https://indiq.co.in"
+    # Built index.html, filled with per-page metadata by /api/v1/seo/render (inside Docker: the web container).
+    seo_shell_url: str = "http://web/index.html"
+    # Optional: Google Analytics 4 measurement id (G-XXXXXXX) and search-console verification tokens. Unset = disabled.
+    ga4_measurement_id: str | None = None
+    google_site_verification: str | None = None
+    bing_site_verification: str | None = None
+
     # Optional credentials for sources that need registration.
     data_gov_in_api_key: str | None = None
 

@@ -104,6 +104,18 @@ class DatasetVersion(Base):
     __table_args__ = (UniqueConstraint("dataset_id", "version_number", name="uq_dataset_versions_dataset_version"),)
 
 
+class IndicatorCategory(Base):
+    """Thematic grouping of indicators (e.g. the Economic Intelligence sections)."""
+
+    __tablename__ = "indicator_categories"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    module: Mapped[str] = mapped_column(String(32), nullable=False)  # economy
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
 class Indicator(Base):
     __tablename__ = "indicators"
 
@@ -121,5 +133,15 @@ class Indicator(Base):
     geographic_levels: Mapped[list[str]] = mapped_column(ARRAY(String(16)), default=list, nullable=False)
     methodology: Mapped[str | None] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Economic metadata (all optional for non-economic indicators).
+    category_id: Mapped[str | None] = mapped_column(ForeignKey("indicator_categories.id", ondelete="SET NULL"), index=True)
+    price_basis: Mapped[str | None] = mapped_column(String(16))  # current | constant
+    base_year: Mapped[str | None] = mapped_column(String(16))  # e.g. 2011-12
+    # observed (administrative/census count) | survey_estimate | estimated (official model-based) | derived (computed by INDIQ)
+    value_kind: Mapped[str] = mapped_column(String(24), default="observed", nullable=False)
+    reference_period: Mapped[str | None] = mapped_column(String(24))  # fiscal_year | agricultural_year | calendar_year | survey_round | census
+    breakdown: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)  # e.g. {"sector": "rural"}
+    source_table: Mapped[str | None] = mapped_column(Text)
 
     dataset: Mapped[Dataset] = relationship(back_populates="indicators")
+    category: Mapped["IndicatorCategory | None"] = relationship()

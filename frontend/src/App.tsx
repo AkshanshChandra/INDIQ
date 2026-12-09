@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 
 import { AppShell, PageFallback } from '@/components/layout/AppShell'
+import { LegacyProfileRedirect } from '@/seo/LegacyProfileRedirect'
+import { SeoHead } from '@/seo/SeoHead'
 
 const Landing = lazy(() => import('@/pages/Landing'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
@@ -15,10 +17,21 @@ const InsightDetail = lazy(() => import('@/pages/InsightDetail'))
 const DeveloperAPI = lazy(() => import('@/pages/DeveloperAPI'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
+const EconomyOverview = lazy(() => import('@/pages/economy/EconomyOverview'))
+const EconomicProfile = lazy(() => import('@/pages/economy/EconomicProfile'))
+const ComparisonStudio = lazy(() => import('@/pages/economy/ComparisonStudio'))
+const EconomySources = lazy(() => import('@/pages/economy/EconomySources'))
+const RegionPage = lazy(() => import('@/pages/seo/RegionPage'))
+const StatesIndex = lazy(() => import('@/pages/seo/StatesIndex'))
+const DistrictsIndex = lazy(() => import('@/pages/seo/DistrictsIndex'))
+const ArticlesIndex = lazy(() => import('@/pages/seo/Articles').then((m) => ({ default: m.ArticlesIndex })))
+const ArticlePage = lazy(() => import('@/pages/seo/Articles').then((m) => ({ default: m.ArticlePage })))
+const EconomySection = lazy(() => import('@/pages/economy/EconomySection').then((m) => ({ default: m.EconomySection })))
 
 export default function App() {
   return (
     <Suspense fallback={<PageFallback />}>
+      <SeoHead />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route element={<AppShell />}>
@@ -30,6 +43,24 @@ export default function App() {
           <Route path="/compare" element={<Compare />} />
           <Route path="/insights" element={<Insights />} />
           <Route path="/insights/:id" element={<InsightDetail />} />
+          <Route path="/economy" element={<EconomyOverview />} />
+          <Route path="/economy/states" element={<EconomySection kind="states" title="State Economy" />} />
+          <Route path="/economy/districts" element={<EconomySection kind="districts" title="District Economy" />} />
+          <Route path="/economy/industry" element={<EconomySection kind="theme" category="econ-industry" title="Industry and Business" />} />
+          <Route path="/economy/agriculture" element={<EconomySection kind="theme" category="econ-agriculture" title="Agriculture" />} />
+          <Route path="/economy/employment" element={<EconomySection kind="theme" category="econ-employment" title="Employment" />} />
+          <Route path="/economy/infrastructure" element={<EconomySection kind="theme" category="econ-infrastructure" title="Infrastructure and Development" />} />
+          <Route path="/economy/living-standards" element={<EconomySection kind="theme" category="econ-living" title="Living Standards" />} />
+          <Route path="/economy/regions/:id" element={<LegacyProfileRedirect fallback={<EconomicProfile />} />} />
+          <Route path="/india" element={<RegionPage india />} />
+          <Route path="/states" element={<StatesIndex />} />
+          <Route path="/states/:state" element={<RegionPage />} />
+          <Route path="/states/:state/:district" element={<RegionPage />} />
+          <Route path="/districts" element={<DistrictsIndex />} />
+          <Route path="/articles" element={<ArticlesIndex />} />
+          <Route path="/articles/:slug" element={<ArticlePage />} />
+          <Route path="/economy/compare" element={<ComparisonStudio />} />
+          <Route path="/economy/sources" element={<EconomySources />} />
           <Route path="/developers" element={<DeveloperAPI />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

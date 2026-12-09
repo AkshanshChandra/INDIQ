@@ -5,7 +5,8 @@ import pandas as pd
 from ingestion.validators.report import ValidationReport
 
 RECORD_COLUMNS = ["indicator_id", "region_id", "station_key", "period_start", "period_end", "granularity", "value", "quality_flag", "attributes"]
-GRANULARITIES = {"hour", "day", "month", "season", "year", "census"}
+# fiscal_year: April-March; agri_year: July-June (PLFS); survey: a survey round such as NFHS-5 (2019-21).
+GRANULARITIES = {"hour", "day", "month", "season", "year", "census", "fiscal_year", "agri_year", "survey"}
 
 # Physically plausible bounds per indicator (inclusive). Values outside are rejected.
 VALUE_BOUNDS: dict[str, tuple[float, float]] = {
@@ -21,6 +22,11 @@ VALUE_BOUNDS: dict[str, tuple[float, float]] = {
     "area_km2": (0, 4e6),
 }
 SUBINDEX_BOUNDS = (0, 500)
+
+
+def register_bounds(bounds: dict[str, tuple[float, float]]) -> None:
+    """Adapters declare plausible bounds for their own indicators."""
+    VALUE_BOUNDS.update(bounds)
 
 
 def bounds_for(indicator_id: str) -> tuple[float, float] | None:

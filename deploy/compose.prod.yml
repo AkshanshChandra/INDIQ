@@ -1,0 +1,45 @@
+# Production overlay for a single server. Use it on top of the base file:
+#   docker compose -f docker-compose.yml -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
+# Only Caddy is reachable from the internet (ports 80/443). The database, Redis, API and web containers
+# are on the internal Docker network only.
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    restart: unless-stopped
+    logging: *logging
+
+  web:
+    ports: !reset []
+    logging: *logging
+
+  api:
+    ports: !reset []
+    logging: *logging
+
+  worker:
+    logging: *logging
+
+  db:
+    logging: *logging
+    shm_size: 256mb
+
+  redis:
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:

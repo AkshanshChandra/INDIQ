@@ -46,14 +46,15 @@ export function PublicNav() {
 export function Footer() {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-12 md:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
         <div>
           <Logo />
           <p className="mt-3 text-[14px] font-medium text-ink-1">{BRAND.tagline}</p>
-          <p className="mt-1.5 max-w-xs text-[13px] text-ink-3">An open geospatial data platform for India: interactive maps, regional analytics and public datasets, with the source of every number.</p>
+          <p className="mt-1.5 max-w-xs text-[13px] text-ink-3">India's public data, decoded: interactive maps, state and district statistics and official datasets, with the source of every number.</p>
           <p className="mt-4 text-[12px] text-ink-3">© {COPYRIGHT_YEAR} INDIQ contributors · Code: MIT licence · Data: see each dataset's licence and attribution.</p>
         </div>
         {[
+          { title: 'India data', links: [['Economy', '/economy'], ['India profile', '/india'], ['States and UTs', '/states'], ['Districts', '/districts'], ['Sources and coverage', '/economy/sources']] },
           { title: 'Product', links: [['Overview', '/dashboard'], ['Explore India', '/explore'], ['Datasets', '/datasets'], ['Comparison Studio', '/compare'], ['Insights', '/insights']] },
           { title: 'Developers', links: [['API reference', '/developers'], ['OpenAPI (Swagger)', '/api/docs'], ['Data sources', '/datasets?tab=sources']] },
           { title: 'Open source', links: [['GitHub repository', REPO_URL], ['Contributing guide', `${REPO_URL}/blob/main/CONTRIBUTING.md`], ['Security policy', `${REPO_URL}/blob/main/SECURITY.md`]] },
