@@ -54,7 +54,8 @@ def meta(path: str = Query(..., max_length=300, description="Site path, e.g. /st
 @router.head("/sitemap.xml", include_in_schema=False, response_class=Response)
 def sitemap(db: Session = Depends(get_db)) -> Response:
     body = get_cache().cached(_key("sitemap"), 3600, lambda: seo.sitemap(db))
-    return Response(body, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+    # The sitemap is not an API payload: it sets its own X-Robots-Tag, so the generic API "noindex" (main.py) does not apply.
+    return Response(body, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600", "X-Robots-Tag": "all"})
 
 
 @router.get("/articles", summary="Published articles (newest first). See also /articles for search and filters")

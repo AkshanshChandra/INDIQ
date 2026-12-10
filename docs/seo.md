@@ -42,7 +42,7 @@ District slugs are the district part of the region id (`in-mh-pune` → `pune`),
 ## sitemap.xml and robots.txt
 
 - `https://indiq.co.in/sitemap.xml` is generated from the database (`GET /api/v1/seo/sitemap.xml`). It lists the home page, sections, India, every state, indexable districts, integrated datasets, insights and published articles and category pages with enough articles. `lastmod` is set where a real date exists: for region pages, the last update of the economic datasets; for datasets, the last ingestion; for insights, when they were generated; for articles, the last content update (or publication).
-- `robots.txt` allows everything except `/api/v1/ingestion/`, `/api/v1/export/`, `/settings`, `/admin` and the private AI and report URLs. The public API stays crawlable because Google renders the app, which reads data from it. API responses carry `X-Robots-Tag: noindex`, so they never appear in results.
+- `robots.txt` allows everything except `/api/v1/ingestion/`, `/api/v1/export/`, `/settings`, `/admin` and the private AI and report URLs. The public API stays crawlable because Google renders the app, which reads data from it. API responses carry `X-Robots-Tag: noindex`, so they never appear in results. The sitemap is the exception: it is served through the API but sends `X-Robots-Tag: all`, as do article images and rendered pages.
 
 ## Google Search Console (manual, once)
 

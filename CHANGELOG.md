@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-10
+### Fixed
+- **502 errors after an API-only redeploy.** nginx resolved the `api` container's address once at startup. When a deploy recreated the API container but not the web container, every API request failed with 502 until nginx restarted (about 3 minutes on 10 December). nginx now re-resolves `api` through Docker's DNS every 10 seconds (`resolver` plus `server api:8000 resolve`).
+- `/sitemap.xml` inherited the generic API `X-Robots-Tag: noindex`. It now sends `X-Robots-Tag: all`. All other API responses keep `noindex`, and admin pages keep `noindex,nofollow`.
+
 ## [0.5.1] - 2026-12-10
 ### Fixed
 - `HEAD` requests to `/sitemap.xml` and to every server-rendered page answered 405; they are now answered like `GET` without a body (uptime monitors, link checkers and link-preview tools use `HEAD`). Search engines fetch with `GET` and were not affected.

@@ -167,3 +167,10 @@ def test_head_requests_are_answered_like_get(client):
     assert head.headers["content-length"] == get.headers["content-length"]  # same (compressed) length as GET
     assert client.head("/api/v1/seo/render/states").status_code == 200
     assert client.head("/api/v1/seo/render/states/atlantis").status_code == 404
+
+
+def test_sitemap_is_not_marked_noindex_but_api_responses_still_are(client):
+    assert client.get("/api/v1/seo/sitemap.xml").headers["x-robots-tag"] == "all"
+    assert client.head("/api/v1/seo/sitemap.xml").headers["x-robots-tag"] == "all"
+    for path in ("/api/v1/articles", "/api/v1/seo/meta?path=/", "/api/v1/admin/articles", "/api/v1/ai/status", "/api/v1/health"):
+        assert client.get(path).headers["x-robots-tag"] == "noindex", path

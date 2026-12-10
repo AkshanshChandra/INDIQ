@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "indiq-backend"
-version = "0.5.1"
+version = "0.5.2"
 description = "INDIQ (India, Decoded.): API, geospatial services and open-data ingestion pipelines"
 requires-python = ">=3.12"
 license = { text = "MIT" }
