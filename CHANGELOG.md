@@ -4,6 +4,45 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+### Added
+- **Article management** at `/admin/articles`, signed in with the existing admin API keys:
+  - drafts, publishing, scheduling (a future publication date) and unpublishing;
+  - featured articles, categories, tags and keywords;
+  - SEO title and meta description, featured image with alt text and caption, author name, role and link;
+  - linked regions and datasets, and references;
+  - custom slugs, with 301 redirects from old slugs;
+  - version checks, so that concurrent edits are refused instead of overwritten;
+  - search and status/category filters, and SEO and quality scores per article.
+- **Editor**: Markdown with a live preview rendered by the same code as the public page, a data picker, image upload, an SEO panel with a search-result preview, internal-link suggestions, and checks that block publication while errors remain.
+- **Data blocks** in articles: statistical highlights, rankings, maps, trends, comparison tables, scatter plots, dataset citations, and findings and note boxes.
+  - They load through the controlled data tools that INDIQ Intelligence uses, so every value carries its source, period and version.
+  - The loaded data is saved with the article and changes only when an editor reloads it.
+  - The datasets used are listed automatically under the article's sources.
+- **Figure check for articles**: numbers in the text that do not trace to the article's data are listed for the editor.
+- **Optional AI drafting** (Gemini) from selected INDIQ data. Drafts are always saved unpublished, unverified figures are listed, model-written external links are removed, and publication requires an editor's review confirmation. There is also an AI suggestion for the SEO title, description and tags.
+- **Article pages** redesigned in an editorial style:
+  - breadcrumbs, category, standfirst, author and dates, reading time, featured image;
+  - a table of contents (sticky on wide screens);
+  - charts and maps from the INDIQ components;
+  - sources and references, "Explore the data" links, related articles, and a closing call to action.
+- **`/articles` listing**: featured article, latest articles, topic filters with counts, search, and *Load more*. Category pages (`/articles/category/<slug>`) appear once a category has 3 articles.
+- **Server-rendered article HTML**: the full text and every data block as a table of values with period and source; `Article` JSON-LD with `citation` and `isBasedOn`; Open Graph `article:*` tags. The sitemap lists articles with their last content update.
+- **Content strategy and backlog**: [docs/content-strategy.md](docs/content-strategy.md) and a 20-topic backlog in the admin area, each topic checked against the data INDIQ stores.
+- **Analytics events** (GA4, when enabled): `view_article`, `article_engagement` (50 % and 90 % read), `select_content` (related articles), `article_dataset_click`, `article_cta_click`, and article `search`.
+- **API**: public `GET /api/v1/articles` (search, category, tag, pagination), `/articles/categories` and `/articles/{slug}`; admin `/api/v1/admin/articles/*`; images at `/api/v1/media/<name>.webp`.
+- **Migration 0005**: the `articles` table. `python -m app.cli import-articles` imports articles written in the earlier JSON format.
+
+### Changed
+- Articles are stored in the database instead of JSON files in the repository. `/api/v1/seo/articles` is kept and returns the new fields.
+- **Deployment**:
+  - new `media` volume for article images;
+  - nginx gives `/api/v1/admin/` a 300-second timeout for AI drafting;
+  - robots.txt excludes `/admin`;
+  - CORS allows `PUT`.
+  - `deploy/backup.sh` also archives the `media` volume nightly (`indiq-media-<date>.tar.gz`, kept 14 days).
+- **Dependencies**: `markdown-it-py` and `pillow` (pillow was already installed through matplotlib).
+
 ## [0.4.0] - 2026-12-10
 ### Added
 - **INDIQ Intelligence** (`/intelligence`), an AI data analyst on Google Gemini (`google-genai` SDK; model set by `GEMINI_MODEL`, default `gemini-3.8-flash`). Streamed answers (Server-Sent Events) with the analysis steps shown; charts, tables and district/state maps built from retrieved data; a *Sources and methodology* panel per answer; follow-up suggestions; copy, regenerate and clear; searchable conversation history per browser; memory of regions and indicators for follow-up questions, and summarisation of long conversations. See [docs/ai.md](docs/ai.md).

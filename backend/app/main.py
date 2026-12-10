@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from app import __version__
 from app.ai.llm import AIError
-from app.api.v1 import ai, datasets, economy, explore, export, geo, ingestion, insights, regions, reports, seo, system
+from app.api.v1 import ai, articles, datasets, economy, explore, export, geo, ingestion, insights, regions, reports, seo, system
 from app.core.cache import get_cache
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
@@ -37,7 +37,7 @@ app = FastAPI(
     license_info={"name": "MIT (code); see each dataset for data licences"},
 )
 app.add_middleware(GZipMiddleware, minimum_size=1024)
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "DELETE"],
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
                    allow_headers=["Content-Type", "X-API-Key", "X-INDIQ-Client"],
                    max_age=600)
 
@@ -65,7 +65,7 @@ async def platform_middleware(request: Request, call_next):  # noqa: ANN001, ANN
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["X-Frame-Options"] = "DENY"
-    private = request.url.path.startswith(("/api/v1/ai", "/api/v1/reports"))
+    private = request.url.path.startswith(("/api/v1/ai", "/api/v1/reports", "/api/v1/admin"))
     if private:
         response.headers["Cache-Control"] = "private, no-store"
     elif request.url.path.startswith("/api/v1") and request.method == "GET" and "cache-control" not in response.headers:
@@ -116,5 +116,6 @@ def redoc() -> HTMLResponse:
     return get_redoc_html(openapi_url=app.openapi_url, title="INDIQ API · Reference", redoc_favicon_url="/favicon.png")
 
 
-for module in (system, regions, geo, economy, seo, datasets, explore, insights, ingestion, export, ai, reports):
+for module in (system, regions, geo, economy, seo, datasets, explore, insights, ingestion, export, ai, reports, articles):
     app.include_router(module.router, prefix="/api/v1")
+app.include_router(articles.admin, prefix="/api/v1")

@@ -5,6 +5,7 @@
   python -m app.cli insights             # regenerate rule-based insights
   python -m app.cli create-api-key NAME  # prints a new admin key once
   python -m app.cli sources              # list adapters and availability
+  python -m app.cli import-articles      # import JSON articles from app/content/articles into the database
 """
 
 import argparse
@@ -27,6 +28,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("sources", help="list adapters")
     p_key = sub.add_parser("create-api-key", help="create an admin API key")
     p_key.add_argument("name")
+    p_imp = sub.add_parser("import-articles", help="import JSON article files into the database")
+    p_imp.add_argument("--dir", default=None)
     args = parser.parse_args(argv)
 
     configure_logging(get_settings().log_level, json=False)
@@ -54,6 +57,16 @@ def main(argv: list[str] | None = None) -> int:
 
         with session_scope() as db:
             print(f"{regenerate_insights(db)} insights generated")
+        return 0
+    if args.cmd == "import-articles":
+        from pathlib import Path
+
+        from app.core.db import session_scope
+        from app.services.articles import import_files
+
+        with session_scope() as db:
+            for slug, what in import_files(db, Path(args.dir) if args.dir else None):
+                print(f"{what:8s} {slug}")
         return 0
     if args.cmd == "sources":
         settings = get_settings()

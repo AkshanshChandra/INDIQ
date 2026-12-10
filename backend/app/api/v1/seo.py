@@ -12,10 +12,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
+from app.articles import service as art
 from app.core.cache import get_cache
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.services import articles, seo
+from app.services import seo
 
 router = APIRouter(prefix="/seo", tags=["seo"])
 PAGE_TTL = 600
@@ -54,17 +55,19 @@ def sitemap(db: Session = Depends(get_db)) -> Response:
     return Response(body, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
 
 
-@router.get("/articles", summary="Published articles (newest first)")
-def list_articles() -> list[dict]:
-    return [{k: a.get(k) for k in ("slug", "title", "description", "published_on", "updated_on", "author", "image")} for a in articles.published()]
+@router.get("/articles", summary="Published articles (newest first). See also /articles for search and filters")
+def list_articles(db: Session = Depends(get_db)) -> list[dict]:
+    return [art.summary(a) for a in art.published(db)]
 
 
-@router.get("/articles/{slug}", summary="One published article")
-def get_article(slug: str) -> dict:
-    a = articles.get(slug)
+@router.get("/articles/{slug}", summary="One published article (same as /articles/{slug})")
+def get_article(slug: str, db: Session = Depends(get_db)) -> dict:
+    a, moved = art.get_public(db, slug)
+    if moved:
+        return {"redirect": f"/articles/{moved}"}
     if a is None:
         raise HTTPException(404, f"Article '{slug}' not found")
-    return a
+    return art.view(db, a)
 
 
 @router.get("/render/{path:path}", include_in_schema=False, response_class=HTMLResponse)

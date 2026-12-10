@@ -29,6 +29,7 @@ x-backend-env: &backend-env
   REPORTS_PER_DAY: ${REPORTS_PER_DAY:-10}
   REPORT_RETENTION_DAYS: ${REPORT_RETENTION_DAYS:-30}
   REPORTS_DIR: /app/data/reports
+  MEDIA_DIR: /app/data/media
 
 services:
   db:
@@ -65,7 +66,7 @@ services:
   api:
     build: ./backend
     environment: *backend-env
-    volumes: [datacache:/app/data/cache, reports:/app/data/reports]
+    volumes: [datacache:/app/data/cache, reports:/app/data/reports, media:/app/data/media]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -98,3 +99,4 @@ volumes:
   pgdata:
   datacache:
   reports:  # generated PDFs, written by the worker and served by the api
+  media:  # article images uploaded in the admin area, served by the api

@@ -30,7 +30,9 @@ In the browser, `SeoHead` (`frontend/src/seo/SeoHead.tsx`) applies the same meta
 | `/economy`, `/economy/<section>` | Economic Intelligence sections | yes |
 | `/datasets`, `/datasets/<id>` | Catalogue and dataset passports | yes (integrated datasets) |
 | `/insights`, `/insights/<id>` | Rule-based insights | yes |
-| `/articles`, `/articles/<slug>` | Articles | yes once at least one article is published (empty listing: `noindex`) |
+| `/articles`, `/articles/<slug>` | Articles (published only; drafts and scheduled articles are 404) | yes once at least one article is published (empty listing: `noindex`). Old slugs redirect (301) |
+| `/articles/category/<slug>` | Category page | only once the category has 3 published articles; otherwise 404 |
+| `/admin/...` | Article admin | `noindex,nofollow`, blocked in robots.txt |
 | `/explore`, `/compare`, `/developers`, `/dashboard` | Tools | yes |
 | `/regions/<id>` | Environment dashboard | `noindex`, canonical → the region page |
 | `/settings` | Settings | `noindex,nofollow` |
@@ -39,8 +41,8 @@ District slugs are the district part of the region id (`in-mh-pune` → `pune`),
 
 ## sitemap.xml and robots.txt
 
-- `https://indiq.co.in/sitemap.xml` is generated from the database (`GET /api/v1/seo/sitemap.xml`). It lists the home page, sections, India, every state, indexable districts, integrated datasets, insights and published articles. `lastmod` is set where a real date exists: for region pages, the last update of the economic datasets; for datasets, the last ingestion; for insights, when they were generated; for articles, the article date.
-- `robots.txt` allows everything except `/api/v1/ingestion/`, `/api/v1/export/` and `/settings`. The public API stays crawlable because Google renders the app, which reads data from it. API responses carry `X-Robots-Tag: noindex`, so they never appear in results.
+- `https://indiq.co.in/sitemap.xml` is generated from the database (`GET /api/v1/seo/sitemap.xml`). It lists the home page, sections, India, every state, indexable districts, integrated datasets, insights and published articles and category pages with enough articles. `lastmod` is set where a real date exists: for region pages, the last update of the economic datasets; for datasets, the last ingestion; for insights, when they were generated; for articles, the last content update (or publication).
+- `robots.txt` allows everything except `/api/v1/ingestion/`, `/api/v1/export/`, `/settings`, `/admin` and the private AI and report URLs. The public API stays crawlable because Google renders the app, which reads data from it. API responses carry `X-Robots-Tag: noindex`, so they never appear in results.
 
 ## Google Search Console (manual, once)
 
@@ -68,12 +70,13 @@ Configuration: Google signals and ad personalisation are off, and ad storage is 
 | `file_download` | CSV/JSON export or a chart CSV | dataset id or file name, extension |
 | `search` | command-palette search (3+ characters) | search term (first 60 characters) |
 | `map_select_region` | a region is selected on a map | region id, map, indicator |
+| `view_article`, `article_engagement`, `select_content`, `article_dataset_click`, `article_cta_click` | article reading (see [content-strategy.md](content-strategy.md#analytics-ga4-when-enabled)) | article slug, category, percent read, dataset id |
 
 No names, emails or other personal details are sent. Check whether your use of analytics requires a consent notice under India's DPDP Act (and the GDPR for EU visitors); INDIQ does not include a consent banner.
 
 ## Articles
 
-See [articles.md](articles.md). There are no articles yet; none are generated automatically.
+See [articles.md](articles.md) for writing and publishing, and [content-strategy.md](content-strategy.md) for topics, rules and article analytics events. Article pages add `Article` JSON-LD (author, dates, section, word count, keywords, `citation` and `isBasedOn` for the datasets used), Open Graph `article:*` tags, the full text and each data block as an HTML table. Publishing, unpublishing and edits clear the page and sitemap caches at once.
 
 ## Checking a page
 

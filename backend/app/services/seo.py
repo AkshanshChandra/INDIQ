@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models import Dataset, Indicator, Insight, Region
-from app.services import articles, economy
+from app.services import economy
 from ingestion.regions import slugify
 
 SITE_NAME = "INDIQ"
@@ -55,6 +55,8 @@ class Page:
     redirect: str | None = None
     lastmod: datetime | None = None
     about: dict | None = None  # schema.org entity the page is about (merged into the WebPage node)
+    article: dict | None = None  # Open Graph article:* properties
+    image_alt: str | None = None
 
     def meta(self) -> dict:
         site = site_url()
@@ -449,31 +451,90 @@ def _insight_page(db: Session, ins: Insight) -> Page:
     return Page(path, f"{clip(ins.title, 80)} | {SITE_NAME}", clip(ins.summary), breadcrumbs=crumbs, body=body, lastmod=ins.generated_at)
 
 
-def _articles_index() -> Page:
-    items = articles.published()
-    crumbs = [("INDIQ", "/"), ("Articles", "/articles")]
-    body = crumbs_html(crumbs) + "<h1>Articles</h1>" + (
-        links_html([(a["title"], f"/articles/{a['slug']}") for a in items]) if items else "<p>No articles have been published yet.</p>")
+def _article_card(a: dict) -> str:
+    date = (a.get("published_at") or "")[:10]
+    return (f'<li><a href="/articles/{esc(a["slug"])}">{esc(a["title"])}</a> <small>{esc(a["category"]["name"])} · '
+            f'<time datetime="{esc(date)}">{esc(date)}</time></small><p>{esc(a["description"])}</p></li>')
+
+
+def _articles_index(db: Session, category: dict | None = None) -> Page:
+    from app.articles import service as art
+
+    cats = art.categories(db)
+    if category is None:
+        items = [art.summary(a) for a in art.published(db)]
+        path, h1 = "/articles", "Articles"
+        title = f"Articles on India's Economy, States and Public Data | {SITE_NAME}"
+        desc = "Data-backed articles on India's economy, states, districts and public data, with the official datasets and periods behind every figure."
+        crumbs = [("INDIQ", "/"), ("Articles", "/articles")]
+    else:
+        items = [art.summary(a) for a in art.published(db) if a.category == category["slug"]]
+        path, h1 = f"/articles/category/{category['slug']}", category["name"]
+        title = f"{category['name']}: Articles | {SITE_NAME}"
+        desc = clip(category["description"])
+        crumbs = [("INDIQ", "/"), ("Articles", "/articles"), (category["name"], path)]
+    cat_links = [(c["name"], f"/articles/category/{c['slug']}") for c in cats if c["has_page"] and (category is None or c["slug"] != category["slug"])]
+    body = (crumbs_html(crumbs) + f"<h1>{esc(h1)}</h1>" + (f"<p>{esc(desc)}</p>" if category else "")
+            + (("<ul>" + "".join(_article_card(a) for a in items[:200]) + "</ul>") if items else "<p>No articles have been published yet.</p>")
+            + (("<h2>Topics</h2>" + links_html(cat_links)) if cat_links else ""))
+    node = {"@type": "CollectionPage", "@id": site_url() + path + "#collection", "name": h1, "hasPart": [
+        {"@type": "Article", "headline": a["title"][:110], "url": site_url() + f"/articles/{a['slug']}"} for a in items[:30]]}
     # An empty listing is not worth indexing.
-    return Page("/articles", f"Articles on India's Economy and Regional Development | {SITE_NAME}",
-                "Researched articles on India's economy, states, districts and public data, with references and the datasets behind every figure.",
-                robots=INDEX if items else NOINDEX, breadcrumbs=crumbs, body=body)
+    return Page(path, title, desc, robots=INDEX if items else NOINDEX, breadcrumbs=crumbs, body=body, jsonld=[node] if items else [])
 
 
-def _article_page(a: dict) -> Page:
-    path = f"/articles/{a['slug']}"
+def _article_page(db: Session, art_row) -> Page:  # noqa: ANN001
+    from app.articles import render as art_render
+    from app.articles import service as art
+
+    v = art.view(db, art_row)
+    path = f"/articles/{v['slug']}"
     site = site_url()
-    crumbs = [("INDIQ", "/"), ("Articles", "/articles"), (clip(a["title"], 60), path)]
-    refs = "<h2>References</h2><ol>" + "".join(f"<li><a href=\"{esc(r['url'])}\" rel=\"nofollow\">{esc(r['title'])}</a></li>" for r in a["references"]) + "</ol>"
-    body = (crumbs_html(crumbs) + f"<article><h1>{esc(a['title'])}</h1><p>By {esc(a['author'])} · {esc(a['published_on'])}</p>"
-            + articles.body_html(a) + refs + "</article>")
-    node = {"@type": "Article", "@id": site + path + "#article", "headline": a["title"][:110], "description": a["description"],
-            "datePublished": a["published_on"], "dateModified": a.get("updated_on") or a["published_on"], "author": {"@type": "Person", "name": a["author"]},
-            "publisher": {"@id": site + "/#organization"}, "mainEntityOfPage": site + path, "image": site + a.get("image", DEFAULT_IMAGE),
-            "citation": [r["url"] for r in a["references"]]}
-    page = Page(path, f"{clip(a.get('meta_title') or a['title'], 70)} | {SITE_NAME}", clip(a["description"]), og_type="article",
-                image=a.get("image", DEFAULT_IMAGE), breadcrumbs=crumbs, body=body, jsonld=[node])
-    page.lastmod = datetime.fromisoformat(a.get("updated_on") or a["published_on"])
+    crumbs = [("INDIQ", "/"), ("Articles", "/articles")]
+    if v["category"].get("has_page"):
+        crumbs.append((v["category"]["name"], f"/articles/category/{v['category']['slug']}"))
+    crumbs.append((clip(v["title"], 60), path))
+    published = (v["published_at"] or "")[:10]
+    updated = (v["updated_at"] or v["published_at"] or "")[:10]
+    image = v["image"] or DEFAULT_IMAGE
+    toc = ("<nav aria-label=\"Contents\"><h2>Contents</h2><ol>" + "".join(f'<li><a href="#{esc(t["id"])}">{esc(t["text"])}</a></li>' for t in v["toc"] if t["level"] == 2)
+           + "</ol></nav>") if v["toc"] else ""
+    fig = (f'<figure><img src="{esc(v["image"])}" alt="{esc(v["image_alt"])}" width="1200" loading="eager">'
+           + (f"<figcaption>{esc(v['image_caption'])}</figcaption>" if v["image_caption"] else "") + "</figure>") if v["image"] else ""
+    srcs = "".join(f'<li><a href="/datasets/{esc(s["dataset_id"])}">{esc(s["title"])}</a> — {esc(s["publisher"])}'
+                   + (f" ({esc(', '.join(s['periods'][:4]))})" if s["periods"] else "") + "</li>" for s in v["sources"])
+    refs = "".join(f'<li><a href="{esc(r["url"])}" rel="noopener">{esc(r["title"])}</a>' + (f" — {esc(r['publisher'])}" if r.get("publisher") else "") + "</li>"
+                   for r in v["references"])
+    sources_html = ("<section><h2>Sources and references</h2>" + (f"<h3>Data used in this article</h3><ul>{srcs}</ul>" if srcs else "")
+                    + (f"<h3>References</h3><ol>{refs}</ol>" if refs else "") + "</section>") if (srcs or refs) else ""
+    explore = [(r["name"], r["path"]) for r in v["links"]["regions"]] + [(d["title"], d["path"]) for d in v["links"]["datasets"]]
+    related = v["related"]
+    author = v["author_info"]
+    body = (crumbs_html(crumbs) + "<article>"
+            + f"<p>{esc(v['category']['name'])}</p><h1>{esc(v['title'])}</h1>" + (v["excerpt_html"] or "")
+            + f"<p>By {esc(author['name'])}" + (f", {esc(author['role'])}" if author["role"] else "")
+            + f' · <time datetime="{esc(published)}">{esc(published)}</time>'
+            + (f' · updated <time datetime="{esc(updated)}">{esc(updated)}</time>' if updated and updated != published else "")
+            + f" · {v['reading_minutes']} min read</p>" + fig + toc
+            + art_render.segments_html(v["segments"]) + sources_html
+            + (("<section><h2>Explore the data</h2>" + links_html(explore) + "</section>") if explore else "")
+            + (("<section><h2>Related articles</h2><ul>" + "".join(_article_card(a) for a in related) + "</ul></section>") if related else "")
+            + '<p><a href="/explore">Explore India\'s data on INDIQ</a></p></article>')
+    author_node = {"@type": "Person", "name": author["name"], **({"url": author["url"]} if author["url"] else {}),
+                   **({"jobTitle": author["role"]} if author["role"] else {})}
+    node = {"@type": "Article", "@id": site + path + "#article", "headline": v["title"][:110], "description": v["description"],
+            "datePublished": v["published_at"], "dateModified": v["updated_at"] or v["published_at"], "author": author_node,
+            "publisher": {"@id": site + "/#organization"}, "mainEntityOfPage": {"@id": site + path + "#webpage"},
+            "image": [site + image if image.startswith("/") else image], "articleSection": v["category"]["name"], "inLanguage": "en-IN",
+            "wordCount": v["words"], "isPartOf": {"@id": site + "/#website"},
+            **({"keywords": ", ".join(v["keywords"] or v["tags"])} if (v["keywords"] or v["tags"]) else {}),
+            "citation": [r["url"] for r in v["references"]] + [site + f"/datasets/{s['dataset_id']}" for s in v["sources"]],
+            "isBasedOn": [{"@type": "Dataset", "name": s["title"], "url": site + f"/datasets/{s['dataset_id']}"} for s in v["sources"]]}
+    page = Page(path, f"{clip(v.get('seo_title') or v['title'], 70)} | {SITE_NAME}", clip(v["description"] or v["excerpt"]), og_type="article",
+                image=image, breadcrumbs=crumbs, body=body, jsonld=[node])
+    page.lastmod = art_row.content_updated_at or art_row.published_at
+    page.image_alt = v["image_alt"] or None
+    page.article = {"published": v["published_at"], "modified": v["updated_at"], "section": v["category"]["name"], "tags": v["tags"], "author": author["name"]}
     return page
 
 
@@ -532,10 +593,20 @@ def resolve(db: Session, raw_path: str) -> Page:
         ins = db.get(Insight, int(parts[1]))
         return _insight_page(db, ins) if ins is not None else not_found(path)
     if path == "/articles":
-        return _articles_index()
+        return _articles_index(db)
+    if parts[0] == "articles" and len(parts) == 3 and parts[1] == "category":
+        from app.articles import service as art
+
+        cat = next((c for c in art.categories(db) if c["slug"] == parts[2]), None)
+        # Category pages exist only once they hold enough articles (no thin pages).
+        return _articles_index(db, cat) if cat and cat["has_page"] else not_found(path)
     if parts[0] == "articles" and len(parts) == 2:
-        a = articles.get(parts[1])
-        return _article_page(a) if a else not_found(path)
+        from app.articles import service as art
+
+        a, moved = art.get_public(db, parts[1])
+        if moved:
+            return Page(path, "", "", status=301, redirect=f"/articles/{moved}")
+        return _article_page(db, a) if a else not_found(path)
     if parts[0] in ("intelligence", "reports"):  # AI workspaces: the landing pages are public, conversations and reports are private
         if parts[0] == "intelligence":
             title, desc = (f"INDIQ Intelligence: Ask Questions About India's Data | {SITE_NAME}",
@@ -546,6 +617,8 @@ def resolve(db: Session, raw_path: str) -> Page:
                            "Generate professional PDF reports on Indian states and districts from official statistics, with charts, maps, sources and methodology.")
         return Page(path, title, desc, robots="index,follow" if len(parts) == 1 else "noindex,nofollow",
                     canonical=f"/{parts[0]}", body=f"<h1>{esc(title.split(' | ')[0])}</h1><p>{esc(desc)}</p>")
+    if parts[0] == "admin":  # editorial admin area: never indexed
+        return Page(path, f"Admin | {SITE_NAME}", "INDIQ administration.", robots="noindex,nofollow", canonical=None)
     if path.startswith(NOINDEX_PREFIXES) or path == "/settings":
         return Page(path, f"Settings | {SITE_NAME}", "INDIQ settings.", robots="noindex,nofollow")
     return not_found(path)
@@ -574,7 +647,12 @@ def head_html(page: Page) -> str:
         f'<meta property="og:image" content="{esc(m["image"])}" />',
         '<meta property="og:image:width" content="1200" />' if page.image == DEFAULT_IMAGE else "",
         '<meta property="og:image:height" content="630" />' if page.image == DEFAULT_IMAGE else "",
-        f'<meta property="og:image:alt" content="{esc(SITE_NAME + " — " + TAGLINE)}" />',
+        f'<meta property="og:image:alt" content="{esc(page.image_alt or (SITE_NAME + " — " + TAGLINE))}" />',
+        *([f'<meta property="article:published_time" content="{esc(page.article["published"])}" />',
+           f'<meta property="article:modified_time" content="{esc(page.article["modified"] or page.article["published"])}" />',
+           f'<meta property="article:section" content="{esc(page.article["section"])}" />',
+           f'<meta property="article:author" content="{esc(page.article["author"])}" />']
+          + [f'<meta property="article:tag" content="{esc(t)}" />' for t in page.article["tags"][:6]] if page.article else []),
         '<meta name="twitter:card" content="summary_large_image" />',
         f'<meta name="twitter:title" content="{esc(m["title"])}" />',
         f'<meta name="twitter:description" content="{esc(m["description"])}" />',
@@ -616,9 +694,12 @@ def sitemap(db: Session) -> str:
     urls += [(f"/states/{slugify(r.sname)}/{r.id[len(r.state_id) + 1:]}", data_lastmod) for r in rows if r.id in ok]
     urls += [(f"/datasets/{d.id}", d.last_ingested_at) for d in db.query(Dataset).filter(Dataset.integration_status == "integrated").order_by(Dataset.id)]
     urls += [(f"/insights/{i.id}", i.generated_at) for i in db.query(Insight).order_by(Insight.id)]
-    pub = articles.published()
+    from app.articles import service as art
+
+    pub = art.published(db)
     if pub:
-        urls.append(("/articles", None))
-        urls += [(f"/articles/{a['slug']}", datetime.fromisoformat(a.get("updated_on") or a["published_on"])) for a in pub]
+        urls.append(("/articles", max(a.content_updated_at or a.published_at for a in pub)))
+        urls += [(f"/articles/category/{c['slug']}", None) for c in art.categories(db) if c["has_page"]]
+        urls += [(f"/articles/{a.slug}", a.content_updated_at or a.published_at) for a in pub]
     body = "".join(f"<url><loc>{esc(site + p)}</loc>" + (f"<lastmod>{lm.date().isoformat()}</lastmod>" if lm else "") + "</url>\n" for p, lm in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n'

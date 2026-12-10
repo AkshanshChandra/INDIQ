@@ -30,7 +30,8 @@ export function ArtifactView({ a }: { a: Artifact }) {
     <figure className="panel overflow-hidden">
       <figcaption className="border-b border-line px-4 py-2.5 text-[13.5px] font-semibold text-ink-1">{a.title}</figcaption>
       <div className="overflow-x-auto">
-        <table className="w-full text-[12.5px]">
+        {/* Wide enough that long indicator names stay readable on phones; the wrapper scrolls sideways. */}
+        <table className="w-full min-w-[36rem] text-[12.5px]">
           <thead className="bg-surface-2 text-left text-ink-2"><tr>{a.columns.map((c) => <th key={c} className="px-3 py-1.5 font-medium whitespace-nowrap">{c}</th>)}</tr></thead>
           <tbody>
             {a.rows.map((r, i) => (

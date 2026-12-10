@@ -1,8 +1,9 @@
-"""Insight articles: researched, human-reviewed articles stored as JSON files in ``app/content/articles``.
+"""Articles kept as JSON files (the format used before the article editor), and their import into the database.
 
-There is no CMS and no database table: an article is a reviewed file in the repository, so every change is
-versioned and reviewable. Only files with ``"published": true`` are served, listed and added to the sitemap.
-The format is documented in ``docs/articles.md``. INDIQ ships with no articles; none are generated automatically.
+Articles are now stored in the ``articles`` table and managed at ``/admin/articles`` (see ``app/articles``). Files in
+``app/content/articles`` are still accepted: ``python -m app.cli import-articles`` validates them and creates or
+updates the matching article (by slug), converting the body to Markdown. Files with ``"published": true`` are
+published with their ``published_on`` date. The format is documented in ``docs/articles.md``.
 
 Body blocks (``body``): ``{"type": "h2"|"h3"|"p"|"quote", "text": ...}``, ``{"type": "ul"|"ol", "items": [...]}``,
 ``{"type": "table", "caption": ..., "head": [...], "rows": [[...]]}`` and
@@ -89,3 +90,60 @@ def body_html(a: dict) -> str:
             cap = f"<figcaption>{inline(b['caption'])}</figcaption>" if b.get("caption") else ""
             parts.append(f'<figure><img src="{html.escape(b["src"])}" alt="{html.escape(b.get("alt", ""))}" loading="lazy">{cap}</figure>')
     return "\n".join(parts)
+
+
+def to_markdown(a: dict) -> str:
+    """Convert the JSON body blocks to the editor's Markdown ([label](url) links are already Markdown)."""
+    out = []
+    for b in a["body"]:
+        t = b["type"]
+        if t == "h2":
+            out.append(f"## {b['text']}")
+        elif t == "h3":
+            out.append(f"### {b['text']}")
+        elif t == "p":
+            out.append(b["text"])
+        elif t == "quote":
+            out.append("> " + b["text"])
+        elif t in ("ul", "ol"):
+            out.append("\n".join(f"{'-' if t == 'ul' else f'{i}.'} {x}" for i, x in enumerate(b["items"], 1)))
+        elif t == "table":
+            cell = lambda c: str(c).replace("|", "\\|")  # noqa: E731
+            rows = [b.get("head", []), ["---"] * len(b.get("head", [])), *b.get("rows", [])]
+            out.append(("*" + b["caption"] + "*\n\n" if b.get("caption") else "") + "\n".join("| " + " | ".join(cell(c) for c in r) + " |" for r in rows))
+        elif t == "figure":
+            out.append(f"![{b.get('alt', '')}]({b['src']})" + (f"\n*{b['caption']}*" if b.get("caption") else ""))
+    return "\n\n".join(out) + "\n"
+
+
+def import_files(db, directory: Path | None = None, category: str = "indian-economy") -> list[tuple[str, str]]:  # noqa: ANN001
+    """Create or update database articles from JSON files. Returns [(slug, 'created'|'updated')]."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from app.articles import service
+    from app.models import Article
+
+    done = []
+    for f in sorted(Path(directory or ARTICLES_DIR).glob("*.json")):
+        a = validate(json.loads(f.read_text(encoding="utf-8")), f.name)
+        data = {"slug": a["slug"], "title": a["title"], "seo_title": a.get("meta_title"), "description": a["description"],
+                "excerpt": a.get("excerpt", ""), "body": to_markdown(a), "category": a.get("category", category), "tags": a.get("tags", []),
+                "image_url": a.get("image"), "image_alt": a.get("image_alt", a["title"] if a.get("image") else ""), "author_name": a["author"],
+                "references": [{"title": r["title"], "url": r["url"]} for r in a["references"]]}
+        row = db.scalar(select(Article).where(Article.slug == a["slug"]))
+        if row is None:
+            row = service.create(db, data, author_default=a["author"])
+            done.append((a["slug"], "created"))
+        else:
+            data.pop("slug")
+            service.update(db, row, data, row.version)
+            done.append((a["slug"], "updated"))
+        if a.get("published") is True:
+            row.status = "published"
+            row.published_at = datetime.fromisoformat(a["published_on"]).replace(tzinfo=UTC)
+            if a.get("updated_on"):
+                row.content_updated_at = datetime.fromisoformat(a["updated_on"]).replace(tzinfo=UTC)
+    service.invalidate()
+    return done

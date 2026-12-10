@@ -10,5 +10,7 @@ Disallow: /api/v1/ai/
 Disallow: /api/v1/reports/
 Disallow: /intelligence/
 Disallow: /reports/
+Disallow: /admin
+Disallow: /api/v1/admin/
 
 Sitemap: https://indiq.co.in/sitemap.xml

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppShell, PageFallback } from '@/components/layout/AppShell'
 import { LegacyProfileRedirect } from '@/seo/LegacyProfileRedirect'
@@ -28,6 +28,9 @@ const StatesIndex = lazy(() => import('@/pages/seo/StatesIndex'))
 const DistrictsIndex = lazy(() => import('@/pages/seo/DistrictsIndex'))
 const ArticlesIndex = lazy(() => import('@/pages/seo/Articles').then((m) => ({ default: m.ArticlesIndex })))
 const ArticlePage = lazy(() => import('@/pages/seo/Articles').then((m) => ({ default: m.ArticlePage })))
+const AdminArticles = lazy(() => import('@/pages/admin/AdminArticles'))
+const ArticleEditor = lazy(() => import('@/pages/admin/ArticleEditor'))
+const ArticlePreview = lazy(() => import('@/pages/admin/ArticleEditor').then((m) => ({ default: m.ArticlePreviewPage })))
 const EconomySection = lazy(() => import('@/pages/economy/EconomySection').then((m) => ({ default: m.EconomySection })))
 
 export default function App() {
@@ -60,7 +63,12 @@ export default function App() {
           <Route path="/states/:state/:district" element={<RegionPage />} />
           <Route path="/districts" element={<DistrictsIndex />} />
           <Route path="/articles" element={<ArticlesIndex />} />
+          <Route path="/articles/category/:category" element={<ArticlesIndex />} />
           <Route path="/articles/:slug" element={<ArticlePage />} />
+          <Route path="/admin" element={<Navigate to="/admin/articles" replace />} />
+          <Route path="/admin/articles" element={<AdminArticles />} />
+          <Route path="/admin/articles/:id" element={<ArticleEditor />} />
+          <Route path="/admin/articles/:id/preview" element={<ArticlePreview />} />
           <Route path="/economy/compare" element={<ComparisonStudio />} />
           <Route path="/economy/sources" element={<EconomySources />} />
           <Route path="/intelligence" element={<Intelligence />} />

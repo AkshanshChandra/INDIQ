@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     # Generated PDFs: where they are written and how long they are kept.
     reports_dir: Path = BACKEND_DIR / "data" / "reports"
     report_retention_days: int = 30
+    # Article images uploaded in the admin area (re-encoded to WebP), served at /api/v1/media/<name>.
+    media_dir: Path = BACKEND_DIR / "data" / "media"
 
     # Ingestion settings
     data_cache_dir: Path = BACKEND_DIR / "data" / "cache"
