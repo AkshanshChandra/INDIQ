@@ -2,10 +2,8 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/indiq-logo-dark.png">
-  <img alt="INDIQ" src="frontend/public/brand/indiq-logo-light.png" width="260">
+  <img alt="INDIQ: India, Decoded." src="frontend/public/brand/indiq-logo-light.png" width="420">
 </picture>
-
-### India, Decoded.
 
 An open data and economic intelligence platform for India: interactive maps, state and district economic profiles, regional analytics and public datasets, with the source of every number.
 
@@ -325,7 +323,7 @@ The JSON above is abridged from a real response for the default 2015–2025 data
 │   ├── alembic/versions/    # 0001 initial schema, 0002 map indexes
 │   └── tests/               # pytest suite against a real PostGIS database
 ├── frontend/
-│   ├── public/              # favicon, app icons, web manifest, brand/ (logo SVGs, social image)
+│   ├── public/              # favicon, app icons, web manifest, brand/ (logo, app icons, social image; originals in brand/source)
 │   └── src/
 │       ├── pages/           # Landing, Dashboard, Explore, RegionDashboard, Datasets, DatasetDetails, Compare, Insights, DeveloperAPI, Settings
 │       ├── components/      # maps/ (IndiaMap, mapStyle, LayerPanel, Legend, TimelineControl), charts/, datasets/, navigation/ (Logo), ui/
