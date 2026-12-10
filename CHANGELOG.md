@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Hourly air quality on cloud hosts.** airquality.cpcb.gov.in refuses connections from many cloud networks, so hourly CPCB updates failed in production. With `DATA_GOV_IN_API_KEY` set, the adapter now reads CPCB's own data from its data.gov.in republication (paged, with the key kept out of stored URLs, logs and archives) and falls back to the CAAQMS feed. data.gov.in omits the station AQI, so INDIQ applies CPCB's rule (highest sub-index, at least three pollutants including PM2.5 or PM10). Checked against a live feed, the rule reproduces CPCB's AQI for every station. Polls now run at :40, after data.gov.in's half-hourly update.
 
 ### Changed
+- New logo: the supplied INDIQ artwork (India outline with data line, wordmark, tagline), used as is, with separate light and dark versions that follow the theme. Favicons, app icons and the social preview are cut from the same artwork by `scripts/build_brand.py`.
 - Pollutant sub-index layers now hold the sub-index CPCB builds the AQI from (the feed's `Avg`), not `Hourly_sub_index`. Earlier stored values keep the old definition, as noted in the indicator methodology.
 - UI redesign: light default theme with a navy accent and teal for data, grouped navigation, a mobile tab bar, a dashboard built around a real-data state map, and a landing page with a live product preview.
 

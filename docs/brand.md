@@ -6,24 +6,23 @@ An India-focused geospatial and open-data platform: interactive maps, regional a
 
 ## Logo
 
-The symbol is India's outline (the mainland, traced from INDIQ's own state boundaries and simplified) with a rising line of four data points across the centre and a signal above the last one: public data, read across the country. The outline is drawn in the text colour; the data and signal carry the teal. The wordmark is set in heavy geometric capitals and the **Q**'s tail is teal. In the full lockup a thin divider separates symbol and wordmark, with *India, Decoded.* beneath the wordmark.
+The logo is the supplied artwork, used as it is: India's outline with a rising line of data points and a signal, a divider, the **INDIQ** wordmark with a teal **Q** tail, and *India, Decoded.* There are two originals, one for light backgrounds and one for dark backgrounds. They are never redrawn or recoloured.
 
 | Asset | File | Use |
 |---|---|---|
-| Primary logo, dark backgrounds | [`frontend/public/brand/indiq-logo-on-dark.svg`](../frontend/public/brand/indiq-logo-on-dark.svg) | Headers, slides, README (dark mode) |
-| Primary logo, light backgrounds | [`frontend/public/brand/indiq-logo-on-light.svg`](../frontend/public/brand/indiq-logo-on-light.svg) | Documents, README (light mode) |
-| Symbol only | [`frontend/public/brand/indiq-mark.svg`](../frontend/public/brand/indiq-mark.svg) | Avatars, compact spaces; mid-teal works on light and dark |
-| Wordmark only | `frontend/public/brand/indiq-wordmark-on-{dark,light}.svg` | Where the symbol already appears nearby |
-| Favicon | `frontend/public/favicon.svg`, `favicon.ico` (16/32/48), `apple-touch-icon.png` | Browser and home-screen icons |
-| App icons | `frontend/public/brand/icon-192.png`, `icon-512.png` (from `app-icon.svg`), `site.webmanifest` | Installed web app |
-| Social preview | `frontend/public/brand/og-image.png` (1200×630, from `og-image.svg`) | Open Graph / Twitter cards |
+| Originals | `frontend/public/brand/source/indiq-logo-{light,dark}-original.png` | Source of every file below; do not edit |
+| Full logo | `frontend/public/brand/indiq-logo-{light,dark}.png` (1200 px) and `.webp` (560 px, used in the app) | Documents, slides, README; app header and footer |
+| Map symbol | `frontend/public/brand/indiq-mark-{light,dark}.png` / `.webp` | Square or very small spaces |
+| Favicon | `frontend/public/favicon.ico` (16/32/48), `favicon.png` | Browser tabs (light artwork) |
+| App icons | `frontend/public/apple-touch-icon.png`, `brand/icon-192.png`, `brand/icon-512.png` | Home screen and installed app (dark artwork) |
+| Social preview | `frontend/public/brand/og-image.png` (1200×630) | Open Graph / Twitter cards |
 
-In the app, use the components in `frontend/src/components/navigation/Logo.tsx`: `<Logo />` for the lockup, `<Logo compact />` or `<LogoMark />` for the symbol, and `<Wordmark />`. They take their colours from the theme tokens, so they adapt to light and dark. Product constants (name, tagline, repository URL) live in `frontend/src/brand.ts`.
+All derived files are made by `python3 scripts/build_brand.py` (needs Pillow), which only trims empty margin, crops the map symbol and resizes. To change the logo, replace the two originals and rerun it.
 
-**Do:** keep clear space of at least half the symbol's width around the logo. Use the symbol alone below 24 px. Keep the outline and wordmark in the text colour and the data line, signal and Q tail in teal.
-**Don't:** recolour the outline in teal, add glows or gradients, stretch the logo, set the wordmark in another typeface, or place it on busy imagery without a solid backing.
+In the app, use `frontend/src/components/navigation/Logo.tsx`: `<Logo />` (full logo), `<Logo compact />` or `<LogoMark />` (map symbol). The light artwork shows in the light theme and the dark artwork in the dark theme; a blend mode lets each plain background merge with the page surface.
 
-All marks are vector paths with no font dependency. Every file in `frontend/public/brand`, plus the favicons, is generated from `Logo.tsx` by `python3 scripts/build_brand.py` (PNGs and ICO via headless Chrome). Run it after changing the logo.
+**Do:** keep clear space around the logo and use the right version for the background.
+**Don't:** recolour, redraw, stretch or crop the logo, or place it on busy imagery.
 
 ## Colour
 

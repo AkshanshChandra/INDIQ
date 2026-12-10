@@ -245,3 +245,8 @@
 }
 .timeline-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent-strong); border: 3px solid var(--surface-1); }
 .timeline-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); }
+
+/* Logo artwork: one file per theme (see components/navigation/Logo.tsx). */
+.logo-dark { display: none; }
+[data-theme='dark'] .logo-light { display: none; }
+[data-theme='dark'] .logo-dark { display: block; }

@@ -17,7 +17,7 @@ def test_openapi_metadata(client):
 @pytest.mark.parametrize("path,title", [("/api/docs", "INDIQ API · Interactive docs"), ("/api/redoc", "INDIQ API · Reference")])
 def test_docs_pages_are_branded(client, path, title):
     r = client.get(path)
-    assert r.status_code == 200 and f"<title>{title}</title>" in r.text and "/favicon.svg" in r.text
+    assert r.status_code == 200 and f"<title>{title}</title>" in r.text and "/favicon.png" in r.text
 
 
 def test_exports_are_branded(client):

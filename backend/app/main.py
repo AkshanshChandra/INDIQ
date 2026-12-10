@@ -97,13 +97,13 @@ async def unhandled(_: Request, exc: Exception) -> JSONResponse:
 
 @app.get("/api/docs", include_in_schema=False)
 def swagger_ui() -> HTMLResponse:
-    return get_swagger_ui_html(openapi_url=app.openapi_url, title="INDIQ API · Interactive docs", swagger_favicon_url="/favicon.svg",
+    return get_swagger_ui_html(openapi_url=app.openapi_url, title="INDIQ API · Interactive docs", swagger_favicon_url="/favicon.png",
                                swagger_ui_parameters={"defaultModelsExpandDepth": 0, "docExpansion": "list"})
 
 
 @app.get("/api/redoc", include_in_schema=False)
 def redoc() -> HTMLResponse:
-    return get_redoc_html(openapi_url=app.openapi_url, title="INDIQ API · Reference", redoc_favicon_url="/favicon.svg")
+    return get_redoc_html(openapi_url=app.openapi_url, title="INDIQ API · Reference", redoc_favicon_url="/favicon.png")
 
 
 for module in (system, regions, geo, economy, seo, datasets, explore, insights, ingestion, export):

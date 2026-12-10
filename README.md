@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/indiq-logo-on-dark.svg">
-  <img alt="INDIQ" src="frontend/public/brand/indiq-logo-on-light.svg" width="260">
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/indiq-logo-dark.png">
+  <img alt="INDIQ" src="frontend/public/brand/indiq-logo-light.png" width="260">
 </picture>
 
 ### India, Decoded.
