@@ -6,7 +6,7 @@ An India-focused geospatial and open-data platform: interactive maps, regional a
 
 ## Logo
 
-The symbol is an abstract, geometric India: a broad north tapering to a peninsula, drawn as a kite of four facets. Its inner lines read as coordinate axes and as links in a data network. They meet at a node near the country's geographic centre (the Zero Mile Stone in Nagpur). The wordmark is uppercase and drawn as geometric strokes. The tail of the **Q** carries the accent, a small "decode" gesture.
+The symbol is India's outline (the mainland, traced from INDIQ's own state boundaries and simplified) with a rising line of four data points across the centre and a signal above the last one: public data, read across the country. The outline is drawn in the text colour; the data and signal carry the teal. The wordmark is set in heavy geometric capitals and the **Q**'s tail is teal. In the full lockup a thin divider separates symbol and wordmark, with *India, Decoded.* beneath the wordmark.
 
 | Asset | File | Use |
 |---|---|---|
@@ -20,10 +20,10 @@ The symbol is an abstract, geometric India: a broad north tapering to a peninsul
 
 In the app, use the components in `frontend/src/components/navigation/Logo.tsx`: `<Logo />` for the lockup, `<Logo compact />` or `<LogoMark />` for the symbol, and `<Wordmark />`. They take their colours from the theme tokens, so they adapt to light and dark. Product constants (name, tagline, repository URL) live in `frontend/src/brand.ts`.
 
-**Do:** keep clear space of at least half the symbol's width around the logo. Use the symbol alone below 24 px. Keep the symbol accent-coloured and the wordmark in the text colour.
-**Don't:** recolour the facets individually, add glows or gradients, stretch the logo, set the wordmark in another typeface, or place it on busy imagery without a solid backing.
+**Do:** keep clear space of at least half the symbol's width around the logo. Use the symbol alone below 24 px. Keep the outline and wordmark in the text colour and the data line, signal and Q tail in teal.
+**Don't:** recolour the outline in teal, add glows or gradients, stretch the logo, set the wordmark in another typeface, or place it on busy imagery without a solid backing.
 
-All marks are vector paths with no font dependency. PNGs were rasterised from the SVG sources in this folder; regenerate them if the sources change.
+All marks are vector paths with no font dependency. Every file in `frontend/public/brand`, plus the favicons, is generated from `Logo.tsx` by `python3 scripts/build_brand.py` (PNGs and ICO via headless Chrome). Run it after changing the logo.
 
 ## Colour
 
