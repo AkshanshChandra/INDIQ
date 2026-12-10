@@ -156,6 +156,7 @@ def test_rank_regions_limits_and_reports_coverage():
     assert [x["name"] for x in r["results"]] == ["Karnataka", "Kerala"] and r["coverage"]["with_data"] == 2
     assert {a["type"] for a in ctx.artifacts} == {"bar", "map"}
     assert r["summary"]["median"] == 275000.0 and r["summary"]["mean"] == 275000.0
+    assert "india_same_period" in r  # national value is a precise field, never only a rounded note
 
 
 def test_compare_regions_uses_comparability_rules():

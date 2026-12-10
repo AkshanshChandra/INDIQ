@@ -290,7 +290,8 @@ def build_pdf(report: dict) -> tuple[bytes, int]:
                 sm = d["summary"]
                 story.append(_p(f"{ind['name']}, {d['period']}: {d['coverage']['with_data']} of {d['coverage']['total']} {d['level']}s"
                                 + (f" of {d['within']}" if d.get("within") else "") + f" with data; median {fmt_num(sm['median'], ind['unit'])}, "
-                                f"range {fmt_num(sm['min'], ind['unit'])} to {fmt_num(sm['max'], ind['unit'])}." + (f" {d['note']}" if d.get("note") else ""), st["small"]))
+                                f"range {fmt_num(sm['min'], ind['unit'])} to {fmt_num(sm['max'], ind['unit'])}." + (f" India, same period: {fmt_num(d['india']['value'], ind['unit'])}." if d.get("india") else "")
+                                + (f" {d['note']}" if d.get("note") else ""), st["small"]))
         elif sid == "key_findings" and nar.get("key_findings"):
             h1(labels[sid])
             for f in nar["key_findings"]:

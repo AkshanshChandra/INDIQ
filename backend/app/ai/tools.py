@@ -421,6 +421,7 @@ def rank_regions(ctx: ToolContext, args: dict) -> dict:
     limit = _int(args, "limit", 10, 3, 40)
     period_label = None
     note = None
+    national = None
     if ser.is_station_indicator(ind):
         hours = _int(args, "window_hours", 24, 1, 24 * 31)
         items, since, latest = _station_window_means(ctx, ind, level, state, hours)
@@ -447,10 +448,9 @@ def rank_regions(ctx: ToolContext, args: dict) -> dict:
         items = [{"region_id": i["region_id"], "name": i["name"], "state_id": i["state_id"], "value": i["value"], "revision": i.get("revision")} for i in dist["items"]]
         coverage = dist["coverage"]
         stats_vals = [i["value"] for i in items]
-        if dist.get("national"):
-            from app.reports.writer import fmt_num
-
-            note = f"India (same period): {fmt_num(dist['national']['value'], ind.unit)}."
+        national = None
+        if dist.get("national"):  # exact value as a field (the model must not work from a rounded note)
+            national = {"region": "India", "value": r6(dist["national"]["value"]), "period": period_label, "revision": dist["national"].get("revision")}
     if not items:
         raise ToolError(f"No values to rank for {ind.short_name} at {level} level" + (f" in {state.name}" if state else "") + ".")
     desc = order == "highest"
@@ -478,9 +478,11 @@ def rank_regions(ctx: ToolContext, args: dict) -> dict:
                               "source_ids": [ind.dataset_id]})
     out = {"indicator": _ind_brief(ind), "level": level, "within_state": state.name if state else None, "period": period_label, "order": order,
            "results": [{k: (r6(v) if isinstance(v, float) else v) for k, v in i.items() if k != "state_id"} for i in ranked[:limit]],
-           "summary": summary, "coverage": coverage, "note": note}
+           "summary": summary, "coverage": coverage, "india_same_period": national, "note": note}
     ctx.track(out["results"])
     ctx.track(summary)
+    ctx.track(national)
+    ctx.track(note)
     return out
 
 

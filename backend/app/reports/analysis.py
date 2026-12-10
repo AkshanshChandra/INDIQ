@@ -93,7 +93,7 @@ def gather(ctx: ToolContext, plan: dict, check_cancel) -> dict:  # noqa: ANN001
                                        "scope": f"{rr['level']}s" + (f" of {rr['within_state']}" if rr["within_state"] else "")}
                 item["distribution"] = {"level": rr["level"], "within": rr["within_state"], "period": rr["period"], "summary": rr["summary"],
                                         "coverage": rr["coverage"], "top": rr["results"][:5], "bottom": rr["results"][-5:][::-1], "note": rr.get("note"),
-                                        "higher_is": rr["indicator"]["higher_is"]}
+                                        "india": rr.get("india_same_period"), "higher_is": rr["indicator"]["higher_is"]}
                 highlight = [r["id"] for r in regions]
                 charts.append({"kind": "bar", "indicator": iid, "title": f"{spec['name']}: ranking of {rr['level']}s" + (f" in {rr['within_state']}" if rr["within_state"] else "") + f", {rr['period']}",
                                "unit": spec["unit"], "period": rr["period"], "items": [{"id": x["region_id"], "label": x["name"], "value": x["value"]} for x in rr["results"][:15]],
