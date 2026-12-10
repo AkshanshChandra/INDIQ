@@ -6,7 +6,7 @@ import { formatNumber, formatPeriod } from '@/utils/format'
 /** Granularities whose tick label is the full period label; others are shown as a year. `label`: x values are already labels. */
 const TICK_GRANULARITY = new Set(['hour', 'month', 'fiscal_year', 'agri_year', 'survey', 'census', 'label'])
 
-export interface TSSeries { key: string; label: string; colorIndex: number; points: { t: string; value: number | null; n?: number | null }[] }
+export interface TSSeries { key: string; label: string; colorIndex: number; /** fixed colour, e.g. for a categorical meaning shared with another chart */ color?: string; points: { t: string; value: number | null; n?: number | null }[] }
 
 /** Multi-series line chart on ONE y-axis. Callers must only pass series with the same unit. */
 export function TimeSeriesChart({ series, unit, granularity, reference, markT }: {
@@ -53,8 +53,8 @@ export function TimeSeriesChart({ series, unit, granularity, reference, markT }:
             </div>
           ) : null} />
         {series.map((s) => (
-          <Line key={s.key} dataKey={s.key} name={s.label} stroke={c.series[s.colorIndex % c.series.length]} strokeWidth={2} connectNulls={false} isAnimationActive
-            animationDuration={600} dot={sparse ? { r: 4, strokeWidth: 0, fill: c.series[s.colorIndex % c.series.length] } : false}
+          <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.color ?? c.series[s.colorIndex % c.series.length]} strokeWidth={2} connectNulls={false} isAnimationActive
+            animationDuration={600} dot={sparse ? { r: 4, strokeWidth: 0, fill: s.color ?? c.series[s.colorIndex % c.series.length] } : false}
             activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface }} />
         ))}
       </LineChart>

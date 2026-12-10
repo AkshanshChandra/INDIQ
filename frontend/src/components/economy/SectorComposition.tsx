@@ -51,9 +51,10 @@ export function SectorComposition({ data, regionName }: { data: EconSectors; reg
           <p className="mt-2 text-[11.5px] text-ink-3">Total GVA <span className="num text-ink-2">₹{formatNumber((data.total_gva ?? 0) / 1e5, { maximumFractionDigits: 2 })} lakh crore</span>, current prices, base {data.base_year}{data.revision ? ` · ${data.revision}` : ''}.</p>
         </div>
         {data.history && data.history.length > 1 && (
-          <ChartFrame title="Sector shares over time" subtitle="% of GVA at current prices" height={220} data={data.history}>
+          <ChartFrame title="Sector shares over time" subtitle="% of GVA at current prices" height={220} data={data.history}
+            legend={(['primary', 'secondary', 'tertiary'] as const).map((g) => ({ label: g[0].toUpperCase() + g.slice(1), color: SECTOR_COLOR[g] }))}>
             <TimeSeriesChart unit="%" granularity="label" series={(['primary', 'secondary', 'tertiary'] as const).map((g, k) => ({
-              key: g, label: g[0].toUpperCase() + g.slice(1), colorIndex: [5, 3, 0][k], points: data.history!.map((h) => ({ t: h.period_label, value: h[g] })),
+              key: g, label: g[0].toUpperCase() + g.slice(1), colorIndex: [5, 3, 0][k], color: SECTOR_COLOR[g], points: data.history!.map((h) => ({ t: h.period_label, value: h[g] })),
             }))} />
           </ChartFrame>
         )}

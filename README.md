@@ -9,7 +9,7 @@ An open data and economic intelligence platform for India: interactive maps, sta
 
 **v0.3.0** · [Features](#features) · [Economic Intelligence](#economic-intelligence) · [Getting started](#getting-started) · [API](#api-documentation) · [Data sources](#data-sources) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md)
 
-![INDIQ landing page](docs/screenshots/landing.png)
+![INDIQ landing page](docs/screenshots/landing.jpg)
 
 </div>
 
@@ -89,25 +89,25 @@ Also: light and dark themes, `prefers-reduced-motion` support, skip links and ke
 
 ## Screenshots
 
-| Air quality: measured stations and regional means | Monsoon rainfall by district, with the region drawer |
+| Air quality: measured stations and state means | Monsoon rainfall by district, with the region panel |
 |---|---|
-| ![Air quality map](docs/screenshots/explore-aqi.jpg) | ![Rainfall map and drawer](docs/screenshots/explore-rain.jpg) |
-| **Population density, light theme** | **Comparison Studio** |
-| ![Light theme map](docs/screenshots/explore-light.jpg) | ![Compare Mumbai and Pune](docs/screenshots/compare.jpg) |
-| **Overview dashboard** | **Dataset Passport** |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Dataset passport](docs/screenshots/passport.png) |
-| **Economic Overview** | **District economy: poverty by district** |
+| ![Air quality map](docs/screenshots/explore-aqi.jpg) | ![Rainfall map and region panel](docs/screenshots/explore-rain.jpg) |
+| **Population density, dark theme** | **Compare regions: monsoon rainfall, 2015–2025** |
+| ![Dark theme map](docs/screenshots/explore-dark.jpg) | ![Compare Maharashtra, Kerala and Rajasthan](docs/screenshots/compare.jpg) |
+| **Dashboard** | **Dataset Passport** |
+| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Dataset passport](docs/screenshots/passport.jpg) |
+| **Economic Intelligence overview** | **District economy: poverty by district** |
 | ![Economic overview](docs/screenshots/economy-overview.jpg) | ![District economy](docs/screenshots/economy-districts.jpg) |
-| **State economic profile** | **Economic Comparison Studio** |
-| ![Maharashtra profile](docs/screenshots/economy-profile.jpg) | ![Comparison studio](docs/screenshots/economy-compare.jpg) |
+| **State profile** | **Economic comparison** |
+| ![Maharashtra profile](docs/screenshots/economy-profile.jpg) | ![Economic comparison](docs/screenshots/economy-compare.jpg) |
 | **Dataset catalogue** | **Insights** |
-| ![Datasets](docs/screenshots/datasets.png) | ![Insights](docs/screenshots/insights.png) |
+| ![Datasets](docs/screenshots/datasets.jpg) | ![Insights](docs/screenshots/insights.jpg) |
 
-**Phone layouts:** landing page, map and region dashboard.
+**Phone layouts:** landing page, dashboard and state profile, with the bottom tab bar.
 
-![Phone layouts](docs/screenshots/mobile.png)
+![Phone layouts](docs/screenshots/mobile.jpg)
 
-All screenshots are of the running application with real data. Regenerate the static pages with `BASE=http://localhost:5173 ./scripts/screenshots.sh`. Map views need WebGL, so capture them from a normal browser window.
+All screenshots are of the running application with real data, captured from a normal browser window at 1456 px wide (map views need WebGL and live tiles, so headless capture is not used).
 
 ## Technology stack
 
@@ -331,7 +331,6 @@ The JSON above is abridged from a real response for the default 2015–2025 data
 │       ├── contexts/        # theme and global filters
 │       └── brand.ts         # product name, tagline, repository URL
 ├── docs/                    # architecture, data, data quality, design system, brand, operations, ADRs, screenshots
-├── scripts/screenshots.sh   # regenerate README screenshots
 ├── docker-compose.yml       # db, redis, migrate, api, worker, web
 └── .github/workflows/ci.yml # backend, frontend and Compose checks
 ```

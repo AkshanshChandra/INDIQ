@@ -27,4 +27,3 @@ coverage/
 
 # Database dumps for seeding a server
 deploy/*.dump
-ubuntu@3.108.41.137/
