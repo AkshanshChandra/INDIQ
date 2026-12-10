@@ -18,6 +18,10 @@ os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
 os.environ["ADMIN_TOKEN"] = "test-admin-token"
 os.environ["SCHEDULER_ENABLED"] = "false"
 os.environ.setdefault("DATA_CACHE_DIR", "/tmp/indiq-test-cache")
+os.environ.setdefault("REPORTS_DIR", "/tmp/indiq-test-reports")
+os.environ["GEMINI_API_KEY"] = ""  # tests never call the real Gemini API (see test_ai_live.py)
+os.environ["AI_MESSAGES_PER_HOUR"] = "0"
+os.environ["REPORTS_PER_DAY"] = "0"
 
 IST = timezone(timedelta(hours=5, minutes=30))
 

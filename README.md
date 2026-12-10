@@ -7,7 +7,7 @@
 
 An open data and economic intelligence platform for India: interactive maps, state and district economic profiles, regional analytics and public datasets, with the source of every number.
 
-**v0.3.0** · [Features](#features) · [Economic Intelligence](#economic-intelligence) · [Getting started](#getting-started) · [API](#api-documentation) · [Data sources](#data-sources) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md)
+**v0.4.0** · [Features](#features) · [INDIQ Intelligence and Report Studio](#indiq-intelligence-and-report-studio) · [Economic Intelligence](#economic-intelligence) · [Getting started](#getting-started) · [API](#api-documentation) · [Data sources](#data-sources) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md)
 
 ![INDIQ landing page](docs/screenshots/landing.jpg)
 
@@ -45,6 +45,17 @@ Status key: ✅ implemented · 🟡 partially implemented · 🗺️ planned (se
 | ✅ | **Timeline** | A slider over the periods actually stored (11 monsoon seasons, 132 months, hourly AQ snapshots), with step and play buttons and a date range. No tweening between dates. |
 | ✅ | **Region drawer** | Click a state or district: identifiers (region ID, ISO 3166-2, Census 2011 code), the map value and what it means, a trend chart with the current period marked, all indicators, data availability, datasets and boundary provenance. |
 | ✅ | **Search, fullscreen, reset** | Search states, districts and CPCB cities; fly to the result. Fullscreen, reset to India, keyboard zoom, loading and error states, responsive layout. |
+
+### INDIQ Intelligence and Report Studio
+| | Feature | Details |
+|---|---|---|
+| ✅ | **INDIQ Intelligence** (`/intelligence`) | A Gemini-powered data analyst. Ask in plain English; answers stream with the analysis steps shown, and come with interactive charts, comparison tables and choropleth maps built from the data retrieved, a collapsible *Sources and methodology* panel (dataset, publisher, source link, periods, coverage, nature of each value, stored version), follow-up suggestions, copy and regenerate. Conversations are saved per browser, searchable, and remember the regions and indicators discussed. |
+| ✅ | **Controlled data tools** | Gemini never sees SQL or tables. It can call 9 tools (region search, indicator catalogue, dataset provenance, region profiles, time series with growth and trends, rankings with maps, checked comparisons, outliers, correlations) that validate every argument, run read-only queries with a time limit through INDIQ's existing services, cap results and return sources. Unavailable data is reported as unavailable. |
+| ✅ | **Figure check** | Every number in an answer is matched against the values the tools returned; untraceable figures are flagged under the answer (and removed from reports). |
+| ✅ | **Report Studio** (`/reports`) | Describe a report in natural language; INDIQ shows a plan (regions, indicators, missing data, sections) before generating. Reports run in the background with real progress stages, and produce branded PDFs: cover, contents, executive summary, key-indicators table, indicator analysis with charts, regional comparisons, ranked charts and choropleth maps, findings, limitations, sources with versions, and methodology. Eight report types and three depths; history with download and delete; kept for 30 days. |
+| 🟡 | **Without a Gemini key** | The analyst is disabled and says so; Report Studio still works, writing factual data-only narrative. Answer quality with the production model must be checked with a real key ([docs/ai.md](docs/ai.md#known-limitations)). |
+
+Details, security model and configuration: [docs/ai.md](docs/ai.md).
 
 ### Economic Intelligence
 | | Feature | Details |
@@ -231,7 +242,12 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed browser origins |
 | `RATE_LIMIT_PER_MINUTE` | `240` | Per-IP limit on public endpoints (`0` disables; vector tiles are exempt) |
 | `ADMIN_TOKEN` | — | Bootstrap admin key for management endpoints (prefer `create-api-key`) |
-| `DATA_GOV_IN_API_KEY` | — | Enables the data.gov.in catalogue connector |
+| `DATA_GOV_IN_API_KEY` | — | data.gov.in catalogue connector, and hourly CPCB air quality on cloud servers |
+| `GEMINI_API_KEY` | — | Enables INDIQ Intelligence and AI-written report narrative (server-side only) |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model with function calling and structured output |
+| `AI_DATABASE_URL` | — | Optional read-only Postgres role for AI tool queries |
+| `AI_MESSAGES_PER_HOUR` / `REPORTS_PER_DAY` | `30` / `10` | Per-browser limits (3× per IP) |
+| `REPORTS_DIR` / `REPORT_RETENTION_DAYS` | `backend/data/reports` / `30` | Where PDFs are stored and how long they are kept |
 | `RAINFALL_YEARS` | `2015-2025` | IMD years to download (from 1901) |
 | `UPLOAD_MAX_BYTES` | `10485760` | CSV upload size limit |
 | `ENVIRONMENT` / `LOG_LEVEL` | `development` / `INFO` | JSON logs outside development |
@@ -247,7 +263,7 @@ The database role and name are still `civicpulse`, the project's former name, so
 
 ## API documentation
 
-Interactive docs: **`/api/docs`** (Swagger UI) and **`/api/redoc`**. OpenAPI schema: `/api/v1/openapi.json`. The web app also has a reference page with "try it" buttons at `/developers`. Reading public data needs no key.
+Interactive docs: **`/api/docs`** (Swagger UI) and **`/api/redoc`**. OpenAPI schema: `/api/v1/openapi.json`. The web app also has a reference page with "try it" buttons at `/developers`. Reading public data needs no key. INDIQ Intelligence and Report Studio endpoints (`/api/v1/ai/*`, `/api/v1/reports/*`) are listed in [docs/ai.md](docs/ai.md#api); they need an `X-INDIQ-Client` header and are scoped to it.
 
 | Group | Endpoints |
 |---|---|
@@ -309,7 +325,9 @@ The JSON above is abridged from a real response for the default 2015–2025 data
 ```
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/          # routers: system, regions, geo, datasets, explore, insights, ingestion, export
+│   │   ├── api/v1/          # routers: system, regions, geo, economy, seo, datasets, explore, insights, ingestion, export, ai, reports
+│   │   ├── ai/              # INDIQ Intelligence: Gemini client, data tools, agent, figure check, conversations
+│   │   ├── reports/         # Report Studio: planner, analysis, writer, charts, PDF, background runner
 │   │   ├── core/            # settings, database, cache, logging, security, outbound HTTP
 │   │   ├── models/          # SQLAlchemy + GeoAlchemy2 models (geo, catalog, records, ops)
 │   │   ├── services/        # geo (tiles, choropleth), series, compare, insights, quality, search
@@ -320,12 +338,12 @@ The JSON above is abridged from a real response for the default 2015–2025 data
 │   │   ├── validators/      # schema, temporal, geographic checks + validation report
 │   │   ├── normalizers/     # air-quality and rainfall normalisation
 │   │   └── jobs/            # scheduler, queue runner, worker entry point
-│   ├── alembic/versions/    # 0001 initial schema, 0002 map indexes
+│   ├── alembic/versions/    # 0001 schema, 0002 map indexes, 0003 economy, 0004 AI conversations and reports
 │   └── tests/               # pytest suite against a real PostGIS database
 ├── frontend/
 │   ├── public/              # favicon, app icons, web manifest, brand/ (logo, app icons, social image; originals in brand/source)
 │   └── src/
-│       ├── pages/           # Landing, Dashboard, Explore, RegionDashboard, Datasets, DatasetDetails, Compare, Insights, DeveloperAPI, Settings
+│       ├── pages/           # Landing, Dashboard, intelligence/, reports/, Explore, RegionDashboard, Datasets, DatasetDetails, Compare, Insights, DeveloperAPI, Settings
 │       ├── components/      # maps/ (IndiaMap, mapStyle, LayerPanel, Legend, TimelineControl), charts/, datasets/, navigation/ (Logo), ui/
 │       ├── api/             # typed client and TanStack Query hooks
 │       ├── contexts/        # theme and global filters
@@ -348,7 +366,7 @@ pytest --cov=app --cov=ingestion          # coverage report
 cd frontend
 npx tsc -b && npm run lint && npm test && npm run build
 ```
-**Current status (v0.3.0):** 130 backend tests pass, with **81% line coverage** of `app` and `ingestion`, covering the API, geo endpoints and vector tiles, the ingestion pipeline, validators, insights, branding and the Economic Intelligence module (MoSPI parsing and revision selection, territory rules, derived sector shares, NITI MPI table parsing including stray-table removal and the MPI = H × A check, district matching, profiles that never substitute levels, rankings and comparability rules). 42 frontend tests pass, covering UI components, the map controls, legend and timeline, the command palette, the API client, formatting, the logo and the economy components, including axe-core accessibility checks. Tests never call external services. The map canvas itself (WebGL) is not unit-tested and is checked in a browser.
+**Current status (v0.4.0):** 198 backend tests pass (3 opt-in live Gemini tests are skipped by default), with **82% line coverage** of `app` and `ingestion`, covering the API, geo endpoints and vector tiles, the ingestion pipeline, validators, insights, branding and the Economic Intelligence module (MoSPI parsing and revision selection, territory rules, derived sector shares, NITI MPI table parsing including stray-table removal and the MPI = H × A check, district matching, profiles that never substitute levels, rankings and comparability rules). The AI and report tests use scripted model responses and a mocked Gemini SDK: tool validation, read-only enforcement, the agent loop, citations, the figure check, owner isolation, report planning, PDF content, cancellation and retention. 52 frontend tests pass, covering UI components, the map controls, legend and timeline, the command palette, the API client, formatting, the logo and the economy components, including axe-core accessibility checks. Tests never call external services. The map canvas itself (WebGL) is not unit-tested and is checked in a browser.
 
 CI (`.github/workflows/ci.yml`) runs the backend suite against PostGIS, the frontend typecheck, lint, tests and build, and a Docker Compose smoke test.
 

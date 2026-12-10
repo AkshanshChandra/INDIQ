@@ -6,5 +6,9 @@ Allow: /
 Disallow: /api/v1/ingestion/
 Disallow: /api/v1/export/
 Disallow: /settings
+Disallow: /api/v1/ai/
+Disallow: /api/v1/reports/
+Disallow: /intelligence/
+Disallow: /reports/
 
 Sitemap: https://indiq.co.in/sitemap.xml

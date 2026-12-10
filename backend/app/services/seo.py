@@ -536,6 +536,16 @@ def resolve(db: Session, raw_path: str) -> Page:
     if parts[0] == "articles" and len(parts) == 2:
         a = articles.get(parts[1])
         return _article_page(a) if a else not_found(path)
+    if parts[0] in ("intelligence", "reports"):  # AI workspaces: the landing pages are public, conversations and reports are private
+        if parts[0] == "intelligence":
+            title, desc = (f"INDIQ Intelligence: Ask Questions About India's Data | {SITE_NAME}",
+                           "An AI data analyst that answers questions about India's economy, poverty, rainfall and air quality using only official datasets, "
+                           "with charts, maps and sources for every answer.")
+        else:
+            title, desc = (f"Report Studio: PDF Reports on Indian States and Districts | {SITE_NAME}",
+                           "Generate professional PDF reports on Indian states and districts from official statistics, with charts, maps, sources and methodology.")
+        return Page(path, title, desc, robots="index,follow" if len(parts) == 1 else "noindex,nofollow",
+                    canonical=f"/{parts[0]}", body=f"<h1>{esc(title.split(' | ')[0])}</h1><p>{esc(desc)}</p>")
     if path.startswith(NOINDEX_PREFIXES) or path == "/settings":
         return Page(path, f"Settings | {SITE_NAME}", "INDIQ settings.", robots="noindex,nofollow")
     return not_found(path)

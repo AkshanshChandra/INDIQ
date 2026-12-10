@@ -21,6 +21,14 @@ x-backend-env: &backend-env
   GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
   GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
   BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
+  # INDIQ Intelligence and Report Studio (optional; see docs/ai.md). Without a key the analyst is off and reports are data-only.
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+  AI_DATABASE_URL: ${AI_DATABASE_URL:-}
+  AI_MESSAGES_PER_HOUR: ${AI_MESSAGES_PER_HOUR:-30}
+  REPORTS_PER_DAY: ${REPORTS_PER_DAY:-10}
+  REPORT_RETENTION_DAYS: ${REPORT_RETENTION_DAYS:-30}
+  REPORTS_DIR: /app/data/reports
 
 services:
   db:
@@ -57,7 +65,7 @@ services:
   api:
     build: ./backend
     environment: *backend-env
-    volumes: [datacache:/app/data/cache]
+    volumes: [datacache:/app/data/cache, reports:/app/data/reports]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -70,7 +78,7 @@ services:
     environment:
       <<: *backend-env
       BOOTSTRAP_ON_START: "true"
-    volumes: [datacache:/app/data/cache]
+    volumes: [datacache:/app/data/cache, reports:/app/data/reports]
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -89,3 +97,4 @@ services:
 volumes:
   pgdata:
   datacache:
+  reports:  # generated PDFs, written by the worker and served by the api

@@ -41,6 +41,26 @@ class Settings(BaseSettings):
     # Optional credentials for sources that need registration.
     data_gov_in_api_key: str | None = None
 
+    # --- INDIQ Intelligence (AI analyst) and Report Studio ---
+    # The Gemini key stays on the server; the browser never sees it. Without a key the AI endpoints answer 503
+    # "ai_not_configured" and Report Studio builds data-only reports (no AI narrative).
+    gemini_api_key: str | None = None
+    # Any current Gemini model with function calling and structured output (see docs/ai.md). Overridable per deployment.
+    gemini_model: str = "gemini-3.8-flash"
+    gemini_timeout_seconds: float = 60.0
+    gemini_max_retries: int = 3
+    # Optional separate connection for AI tool queries, ideally a read-only Postgres role (see docs/ai.md).
+    # Tool queries always run in READ ONLY transactions with a statement timeout, with or without this.
+    ai_database_url: str | None = None
+    ai_statement_timeout_ms: int = 8000
+    ai_max_tool_steps: int = 8
+    # Abuse and cost limits per browser (client id) and per IP address.
+    ai_messages_per_hour: int = 30
+    reports_per_day: int = 10
+    # Generated PDFs: where they are written and how long they are kept.
+    reports_dir: Path = BACKEND_DIR / "data" / "reports"
+    report_retention_days: int = 30
+
     # Ingestion settings
     data_cache_dir: Path = BACKEND_DIR / "data" / "cache"
     rainfall_years: str = "2015-2025"
@@ -55,6 +75,10 @@ class Settings(BaseSettings):
         if isinstance(v, str) and not v.startswith("["):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
+
+    @property
+    def ai_enabled(self) -> bool:
+        return bool(self.gemini_api_key and self.gemini_model)
 
     @property
     def rainfall_year_range(self) -> list[int]:

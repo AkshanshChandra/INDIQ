@@ -1,5 +1,5 @@
 import {
-  Building2, Code2, Database, Factory, GitCompareArrows, HeartPulse, Landmark, LayoutDashboard, Lightbulb, Map, MapPinned, PlugZap, Scale,
+  Building2, Code2, Database, Factory, FileText, MessagesSquare, GitCompareArrows, HeartPulse, Landmark, LayoutDashboard, Lightbulb, Map, MapPinned, PlugZap, Scale,
   ScrollText, Settings, TrendingUp, Wheat, Briefcase, type LucideIcon,
 } from 'lucide-react'
 
@@ -26,6 +26,8 @@ export const NAV_SECTIONS: NavGroup[] = [
     { to: '/states', label: 'States and districts', icon: Building2 },
   ] },
   { label: 'Intelligence', items: [
+    { to: '/intelligence', label: 'INDIQ Intelligence', icon: MessagesSquare },
+    { to: '/reports', label: 'Report Studio', icon: FileText },
     { to: '/economy', label: 'Economic Intelligence', icon: TrendingUp, children: ECONOMY_NAV },
     { to: '/insights', label: 'Insights', icon: Lightbulb },
   ] },
@@ -48,7 +50,7 @@ export const MOBILE_TABS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/explore', label: 'Explorer', icon: Map },
   { to: '/economy', label: 'Economy', icon: TrendingUp },
-  { to: '/datasets', label: 'Datasets', icon: Database },
+  { to: '/intelligence', label: 'Ask', icon: MessagesSquare },
 ]
 
 export function isActive(pathname: string, item: NavItem): boolean {

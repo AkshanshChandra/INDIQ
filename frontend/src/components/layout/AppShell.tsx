@@ -60,7 +60,10 @@ export function AppShell() {
   const [menu, setMenu] = useState(false)
   const location = useLocation()
   useCommandK(() => setSearch(true))
-  const fullBleed = location.pathname.startsWith('/explore')
+  const fullBleed = location.pathname.startsWith('/explore') || location.pathname.startsWith('/intelligence')
+  // Animate between sections, not within one (e.g. /intelligence -> /intelligence/:id must not remount a streaming answer).
+  const first = location.pathname.split('/')[1] ?? ''
+  const section = first === 'intelligence' || first === 'reports' ? first : location.pathname
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
@@ -81,7 +84,7 @@ export function AppShell() {
         <Topbar onOpenSearch={() => setSearch(true)} onOpenMenu={() => setMenu(true)} />
         <main id="main" className={fullBleed ? 'relative min-h-0 flex-1 pb-14 lg:pb-0' : 'mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 pb-24 md:px-6 lg:px-10 lg:pt-8 lg:pb-12'}>
           <AnimatePresence mode="wait">
-            <motion.div key={location.pathname} variants={page} initial="initial" animate="animate" exit="exit" className={fullBleed ? 'h-full' : ''}>
+            <motion.div key={section} variants={page} initial="initial" animate="animate" exit="exit" className={fullBleed ? 'h-full' : ''}>
               <Suspense fallback={<PageFallback />}><Outlet /></Suspense>
             </motion.div>
           </AnimatePresence>

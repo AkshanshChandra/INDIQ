@@ -3,10 +3,24 @@
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-10
+### Added
+- **INDIQ Intelligence** (`/intelligence`), an AI data analyst on Google Gemini (`google-genai` SDK; model set by `GEMINI_MODEL`, default `gemini-3.8-flash`). Streamed answers (Server-Sent Events) with the analysis steps shown; charts, tables and district/state maps built from retrieved data; a *Sources and methodology* panel per answer; follow-up suggestions; copy, regenerate and clear; searchable conversation history per browser; memory of regions and indicators for follow-up questions, and summarisation of long conversations. See [docs/ai.md](docs/ai.md).
+- **Controlled data tools** shared by the analyst and Report Studio: region search, indicator catalogue (only data INDIQ stores), dataset provenance, region profiles, time series with change, CAGR and trend, rankings (with maps), checked comparisons, outliers and correlations. Arguments are validated twice, queries run in READ ONLY transactions with a statement timeout (optionally under a dedicated read-only role, `AI_DATABASE_URL`), results are capped, and every result carries dataset, publisher, URL, period, coverage, value kind and stored version.
+- **Figure check**: numbers in AI text are matched against the values the tools returned; unmatched figures are flagged in answers and removed from reports.
+- **Report Studio** (`/reports`): natural-language report requests, a plan shown before generation (regions, indicators, missing data, sections; editable), background generation in the worker with real progress stages, cancellation and retries, and branded PDFs (ReportLab and matplotlib): cover, contents, key-indicators table, indicator analysis, comparisons, ranked charts and choropleth maps, findings, limitations, sources and methodology, "Page X of Y". Eight report types and three depths. Without Gemini, reports use a data-only narrative and say so. PDFs are kept for `REPORT_RETENTION_DAYS` (30).
+- API: `/api/v1/ai/status`, `/ai/chat`, `/ai/chat/stream`, `/ai/conversations` (list, create, get, delete, clear), `/api/v1/reports` (options, plan, generate, list, get, status, cancel, download, delete). Ownership through an `X-INDIQ-Client` browser id (stored hashed); per-browser and per-IP limits (`AI_MESSAGES_PER_HOUR`, `REPORTS_PER_DAY`).
+- Migration 0004: `ai_conversations`, `ai_messages`, `ai_message_sources`, `reports`, `report_jobs`, `report_dataset_refs`.
+- Navigation: INDIQ Intelligence and Report Studio in the sidebar; "Ask" in the phone tab bar.
+
 ### Fixed
+- Validation errors from custom field checks returned 500 instead of 422 (the error handler tried to serialise exception objects).
+- IMD monsoon-season periods were labelled `2025-06-01` in comparisons; they now read `Jun–Sep 2025`.
 - **Hourly air quality on cloud hosts.** airquality.cpcb.gov.in refuses connections from many cloud networks, so hourly CPCB updates failed in production. With `DATA_GOV_IN_API_KEY` set, the adapter now reads CPCB's own data from its data.gov.in republication (paged, with the key kept out of stored URLs, logs and archives) and falls back to the CAAQMS feed. data.gov.in omits the station AQI, so INDIQ applies CPCB's rule (highest sub-index, at least three pollutants including PM2.5 or PM10). Checked against a live feed, the rule reproduces CPCB's AQI for every station. Polls now run at :40, after data.gov.in's half-hourly update.
 
 ### Changed
+- Deployment: the api and worker share a `reports` volume; nginx streams `/api/v1/ai/` without buffering; the CSP allows `blob:` frames for PDF previews; robots.txt excludes the private AI and report URLs.
 - New logo: the supplied INDIQ artwork (India outline with data line, wordmark, tagline), used as is, with separate light and dark versions that follow the theme. Favicons, app icons and the social preview are cut from the same artwork by `scripts/build_brand.py`.
 - Pollutant sub-index layers now hold the sub-index CPCB builds the AQI from (the feed's `Avg`), not `Hourly_sub_index`. Earlier stored values keep the old definition, as noted in the indicator methodology.
 - UI redesign: light default theme with a navy accent and teal for data, grouped navigation, a mobile tab bar, a dashboard built around a real-data state map, and a landing page with a live product preview.

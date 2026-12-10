@@ -12,7 +12,8 @@ from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from app import __version__
-from app.api.v1 import datasets, economy, explore, export, geo, ingestion, insights, regions, seo, system
+from app.ai.llm import AIError
+from app.api.v1 import ai, datasets, economy, explore, export, geo, ingestion, insights, regions, reports, seo, system
 from app.core.cache import get_cache
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
@@ -36,7 +37,8 @@ app = FastAPI(
     license_info={"name": "MIT (code); see each dataset for data licences"},
 )
 app.add_middleware(GZipMiddleware, minimum_size=1024)
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-API-Key"],
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "DELETE"],
+                   allow_headers=["Content-Type", "X-API-Key", "X-INDIQ-Client"],
                    max_age=600)
 
 RATE_EXEMPT = ("/api/v1/health",)
@@ -63,7 +65,10 @@ async def platform_middleware(request: Request, call_next):  # noqa: ANN001, ANN
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["X-Frame-Options"] = "DENY"
-    if request.url.path.startswith("/api/v1") and request.method == "GET" and "cache-control" not in response.headers:
+    private = request.url.path.startswith(("/api/v1/ai", "/api/v1/reports"))
+    if private:
+        response.headers["Cache-Control"] = "private, no-store"
+    elif request.url.path.startswith("/api/v1") and request.method == "GET" and "cache-control" not in response.headers:
         response.headers["Cache-Control"] = "public, max-age=60"
     # API payloads (JSON, tiles) must not appear in search results; rendered pages set their own X-Robots-Tag.
     if request.url.path.startswith("/api/") and "x-robots-tag" not in response.headers:
@@ -81,11 +86,16 @@ async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
     return JSONResponse({"error": {"code": code, "message": str(exc.detail)}}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
 
+@app.exception_handler(AIError)
+async def ai_error(_: Request, exc: AIError) -> JSONResponse:
+    return JSONResponse({"error": {"code": exc.code, "message": exc.message}}, status_code=exc.status)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
     first = exc.errors()[0] if exc.errors() else {}
     where = ".".join(str(p) for p in first.get("loc", []) if p not in ("query", "body"))
-    return JSONResponse({"error": {"code": "invalid_request", "message": f"{where}: {first.get('msg', 'invalid input')}", "details": exc.errors()[:5]}},
+    return JSONResponse({"error": {"code": "invalid_request", "message": f"{where}: {first.get('msg', 'invalid input')}", "details": [{k: v for k, v in e.items() if k in ("type", "loc", "msg")} for e in exc.errors()[:5]]}},
                         status_code=422)
 
 
@@ -106,5 +116,5 @@ def redoc() -> HTMLResponse:
     return get_redoc_html(openapi_url=app.openapi_url, title="INDIQ API · Reference", redoc_favicon_url="/favicon.png")
 
 
-for module in (system, regions, geo, economy, seo, datasets, explore, insights, ingestion, export):
+for module in (system, regions, geo, economy, seo, datasets, explore, insights, ingestion, export, ai, reports):
     app.include_router(module.router, prefix="/api/v1")

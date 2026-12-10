@@ -51,6 +51,8 @@ def period_label(start: datetime, granularity: str) -> str:
         return "Census 2011"
     if granularity == "month":
         return start.strftime("%b %Y")
+    if granularity == "season":  # IMD south-west monsoon season
+        return f"Jun–Sep {start.year}"
     return start.date().isoformat()
 
 

@@ -17,6 +17,8 @@ const InsightDetail = lazy(() => import('@/pages/InsightDetail'))
 const DeveloperAPI = lazy(() => import('@/pages/DeveloperAPI'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
+const Intelligence = lazy(() => import('@/pages/intelligence/Intelligence'))
+const ReportStudio = lazy(() => import('@/pages/reports/ReportStudio'))
 const EconomyOverview = lazy(() => import('@/pages/economy/EconomyOverview'))
 const EconomicProfile = lazy(() => import('@/pages/economy/EconomicProfile'))
 const ComparisonStudio = lazy(() => import('@/pages/economy/ComparisonStudio'))
@@ -61,6 +63,10 @@ export default function App() {
           <Route path="/articles/:slug" element={<ArticlePage />} />
           <Route path="/economy/compare" element={<ComparisonStudio />} />
           <Route path="/economy/sources" element={<EconomySources />} />
+          <Route path="/intelligence" element={<Intelligence />} />
+          <Route path="/intelligence/:id" element={<Intelligence />} />
+          <Route path="/reports" element={<ReportStudio />} />
+          <Route path="/reports/:id" element={<ReportStudio />} />
           <Route path="/developers" element={<DeveloperAPI />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

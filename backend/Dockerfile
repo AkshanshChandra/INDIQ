@@ -17,7 +17,7 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 COPY ingestion ./ingestion
-RUN mkdir -p /app/data/cache && chown -R indiq /app/data
+RUN mkdir -p /app/data/cache /app/data/reports && chown -R indiq /app/data
 
 USER indiq
 EXPOSE 8000

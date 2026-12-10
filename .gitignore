@@ -27,3 +27,6 @@ coverage/
 
 # Database dumps for seeding a server
 deploy/*.dump
+
+# Generated Report Studio PDFs
+backend/data/reports/

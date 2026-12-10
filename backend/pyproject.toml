@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "indiq-backend"
-version = "0.3.0"
+version = "0.4.0"
 description = "INDIQ (India, Decoded.): API, geospatial services and open-data ingestion pipelines"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -28,6 +28,9 @@ dependencies = [
   "redis>=5.2",
   "python-multipart>=0.0.18",
   "structlog>=24.4",
+  "google-genai>=3.9,<4",
+  "reportlab>=4.2",
+  "matplotlib>=3.9",
 ]
 
 [project.optional-dependencies]

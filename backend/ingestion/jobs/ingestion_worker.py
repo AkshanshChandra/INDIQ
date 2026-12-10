@@ -1,4 +1,4 @@
-"""Background worker: runs the scheduler and executes queued ingestion jobs.
+"""Background worker: runs the scheduler, executes queued ingestion jobs and generates Report Studio PDFs.
 
 Postgres is the queue (FOR UPDATE SKIP LOCKED), so several workers can run safely.
 
@@ -47,7 +47,10 @@ def main() -> None:
         scheduler.start()
     if settings.bootstrap_on_start:
         bootstrap_if_empty()
-    log.info("worker.started", scheduler=bool(scheduler))
+    from app.reports.runner import start_thread
+
+    report_thread, report_stop = start_thread()  # reports run alongside ingestion, so a long ingestion never blocks them
+    log.info("worker.started", scheduler=bool(scheduler), reports=True)
     # Jobs left 'running' by a crashed worker are re-queued once at start-up.
     with SessionLocal() as db:
         db.execute(text("UPDATE ingestion_jobs SET status='queued' WHERE status='running' AND started_at < now() - interval '2 hours'"))
@@ -64,6 +67,8 @@ def main() -> None:
             continue
         log.info("job.claimed", job_id=job_id)
         run_job(job_id)
+    report_stop.set()
+    report_thread.join(timeout=30)
     if scheduler:
         scheduler.shutdown(wait=False)
     log.info("worker.stopped")
