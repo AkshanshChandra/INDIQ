@@ -156,3 +156,14 @@ def test_articles_infrastructure(tmp_path):
     with pytest.raises(articles.ArticleError):
         articles.validate({**good, "slug": "Bad Slug"})
     articles._load.cache_clear()
+
+
+def test_head_requests_are_answered_like_get(client):
+    from app.api.v1 import seo as seo_api
+
+    seo_api._shell["http://web/index.html"] = (1e18, "<html><head><!-- seo:head --><!-- /seo:head --></head><body><div id=root><!-- seo:body --></div></body></html>")
+    get, head = client.get("/api/v1/seo/sitemap.xml"), client.head("/api/v1/seo/sitemap.xml")
+    assert head.status_code == 200 and head.content == b"" and head.headers["content-type"] == get.headers["content-type"]
+    assert head.headers["content-length"] == get.headers["content-length"]  # same (compressed) length as GET
+    assert client.head("/api/v1/seo/render/states").status_code == 200
+    assert client.head("/api/v1/seo/render/states/atlantis").status_code == 404

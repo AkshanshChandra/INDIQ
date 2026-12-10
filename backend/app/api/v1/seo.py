@@ -49,7 +49,9 @@ def meta(path: str = Query(..., max_length=300, description="Site path, e.g. /st
     return get_cache().cached(_key("meta", seo.normalise(path)), PAGE_TTL, lambda: seo.resolve(db, path).meta())
 
 
+# HEAD is answered like GET without a body (uptime monitors, link checkers and preview tools use it).
 @router.get("/sitemap.xml", summary="XML sitemap of indexable pages", response_class=Response)
+@router.head("/sitemap.xml", include_in_schema=False, response_class=Response)
 def sitemap(db: Session = Depends(get_db)) -> Response:
     body = get_cache().cached(_key("sitemap"), 3600, lambda: seo.sitemap(db))
     return Response(body, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
@@ -70,7 +72,7 @@ def get_article(slug: str, db: Session = Depends(get_db)) -> dict:
     return art.view(db, a)
 
 
-@router.get("/render/{path:path}", include_in_schema=False, response_class=HTMLResponse)
+@router.api_route("/render/{path:path}", methods=["GET", "HEAD"], include_in_schema=False, response_class=HTMLResponse)
 def render(path: str, request: Request, db: Session = Depends(get_db)) -> Response:
     clean = seo.normalise(path)
     shell = shell_html()

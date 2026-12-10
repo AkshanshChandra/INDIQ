@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-10
+### Fixed
+- `HEAD` requests to `/sitemap.xml` and to every server-rendered page answered 405; they are now answered like `GET` without a body (uptime monitors, link checkers and link-preview tools use `HEAD`). Search engines fetch with `GET` and were not affected.
+
+### Changed
+- Caddy writes a JSON access log to stdout (rotated by Docker), so crawler and client requests can be traced before nginx.
+
 ## [0.5.0] - 2026-12-10
 ### Added
 - **Article management** at `/admin/articles`, signed in with the existing admin API keys:

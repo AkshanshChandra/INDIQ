@@ -4,6 +4,11 @@
 }
 
 {$DOMAIN} {
+	# Access log (JSON on stdout, rotated by Docker: see compose.prod.yml), for diagnosing crawler and client issues.
+	log {
+		output stdout
+		format json
+	}
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
