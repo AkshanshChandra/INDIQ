@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("bootstrap", help="ingest every public source in order")
     sub.add_parser("insights", help="regenerate insights")
     sub.add_parser("sources", help="list adapters")
+    p_cat = sub.add_parser("sync-catalogue", help="write adapters' source, dataset and indicator metadata (e.g. licences) without ingesting")
+    p_cat.add_argument("adapter", nargs="+", help="adapter ids, as listed by `sources`")
     p_key = sub.add_parser("create-api-key", help="create an admin API key")
     p_key.add_argument("name")
     p_imp = sub.add_parser("import-articles", help="import JSON article files into the database")
@@ -57,6 +59,18 @@ def main(argv: list[str] | None = None) -> int:
 
         with session_scope() as db:
             print(f"{regenerate_insights(db)} insights generated")
+        return 0
+    if args.cmd == "sync-catalogue":
+        from app.core.cache import get_cache
+        from app.core.db import session_scope
+        from ingestion.registry import get_adapter
+
+        adapters = [get_adapter(a) for a in args.adapter]
+        with session_scope() as db:
+            for adapter in adapters:
+                adapter.ensure_catalogue(db)
+                print(f"synced   {adapter.id}")
+        get_cache().invalidate_prefix("cp:")  # dataset pages, JSON-LD and API responses show the new metadata at once
         return 0
     if args.cmd == "import-articles":
         from pathlib import Path

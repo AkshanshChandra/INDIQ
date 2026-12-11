@@ -400,6 +400,19 @@ def _districts_index(db: Session) -> Page:
                 breadcrumbs=crumbs, body=body)
 
 
+def license_node(ds: Dataset) -> dict | None:
+    """Dataset ``license`` as the publisher states it: a ``CreativeWork`` named after the licence or terms, linked to them when
+    there is a URL. The name is the verified wording stored on the dataset, so terms that are not an open licence (for example
+    "no open licence; permission required") are described as such rather than implied to be open."""
+    name = (ds.license_name or "").strip()
+    if not name and not ds.license_url:
+        return None
+    node: dict = {"@type": "CreativeWork", "name": name or ds.license_url}
+    if ds.license_url:
+        node["url"] = ds.license_url
+    return node
+
+
 def _dataset_page(db: Session, ds: Dataset) -> Page:
     path = f"/datasets/{ds.id}"
     crumbs = [("INDIQ", "/"), ("Datasets", "/datasets"), (ds.title, path)]
@@ -410,8 +423,8 @@ def _dataset_page(db: Session, ds: Dataset) -> Page:
                   "isBasedOn": ds.source_url, "creator": {"@type": "Organization", "name": ds.provider}, "keywords": ds.tags,
                   "isAccessibleForFree": True, "variableMeasured": inds,
                   "spatialCoverage": {"@type": "Place", "name": "India"}, "includedInDataCatalog": {"@type": "DataCatalog", "name": SITE_NAME, "url": site + "/datasets"}}
-    if ds.license_url:
-        node["license"] = ds.license_url
+    if lic := license_node(ds):
+        node["license"] = lic
     if ds.citation:
         node["citation"] = ds.citation
     if temporal:
@@ -421,9 +434,10 @@ def _dataset_page(db: Session, ds: Dataset) -> Page:
     if ds.integration_status == "integrated" and ds.record_count:
         node["distribution"] = [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": f"{site}/api/v1/export/csv?dataset={ds.id}"},
                                 {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": f"{site}/api/v1/export/json?dataset={ds.id}"}]
+    licence_html = f'<a href="{esc(ds.license_url)}" rel="nofollow">{esc(ds.license_name)}</a>' if ds.license_url else esc(ds.license_name)
     body = (crumbs_html(crumbs) + f"<h1>{esc(ds.title)}</h1><p>{esc(ds.description)}</p><h2>About this dataset</h2><dl>"
             f"<dt>Publisher</dt><dd>{esc(ds.provider)}</dd><dt>Original source</dt><dd><a href=\"{esc(ds.source_url)}\" rel=\"nofollow\">{esc(ds.source_url)}</a></dd>"
-            f"<dt>Licence</dt><dd>{esc(ds.license_name)}</dd><dt>Update frequency</dt><dd>{esc(ds.update_frequency)}</dd>"
+            f"<dt>Licence</dt><dd>{licence_html}</dd><dt>Update frequency</dt><dd>{esc(ds.update_frequency)}</dd>"
             f"<dt>Geographic levels</dt><dd>{esc(', '.join(ds.geographic_levels))}</dd><dt>Format at source</dt><dd>{esc(ds.source_format)}</dd>"
             + (f"<dt>Temporal coverage</dt><dd>{esc(ds.temporal_start)} to {esc(ds.temporal_end)}</dd>" if temporal else "")
             + f"<dt>Records</dt><dd>{indian(ds.record_count)}</dd><dt>Attribution</dt><dd>{esc(ds.attribution)}</dd></dl>")

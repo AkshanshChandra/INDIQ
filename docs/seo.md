@@ -11,7 +11,7 @@ GET /states/maharashtra  ──▶ nginx (web) ──▶ /api/v1/seo/render/stat
 The renderer (`backend/app/services/seo.py`) takes the built `index.html` from the web container and fills in:
 
 - a unique `<title>`, meta description, canonical URL (always `https://indiq.co.in` + path, never query parameters), a `robots` directive, and Open Graph/Twitter tags;
-- JSON-LD in a single `@graph`: `WebPage` and `BreadcrumbList` on every page, `Organization` and `WebSite` on the home page, `Dataset` on dataset pages, `Article` on articles, and an `about` place (`Country` or `AdministrativeArea`) on India, state and district pages;
+- JSON-LD in a single `@graph`: `WebPage` and `BreadcrumbList` on every page, `Organization` and `WebSite` on the home page, `Dataset` on dataset pages (with `license` as a `CreativeWork` naming the publisher's verified licence or terms; see the README's *Dataset licence metadata*), `Article` on articles, and an `about` place (`Country` or `AdministrativeArea`) on India, state and district pages;
 - a readable HTML version of the page inside `#root`: one `<h1>`, sections as `<h2>`, tables of the actual values with their period, rank and source, and plain links to related pages. React replaces it when it starts, and without JavaScript it stays visible;
 - the right HTTP status: **404** for unknown states, districts, datasets, insights, articles and paths, and **301** from `/economy/regions/<id>` to the region's canonical URL.
 

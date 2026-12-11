@@ -182,7 +182,7 @@ More in [docs/architecture.md](docs/architecture.md) and the [ADRs](docs/adr).
 | Labour force, employment, unemployment (PLFS) | MoSPI | Public REST API | GODL-India | Annual | India and 37 states/UTs; calendar 2022–2025 and July–June 2017-18 to 2023-24 |
 | Registered factories (ASI) | MoSPI | Public REST API | GODL-India | Annual | India and states/UTs, 2008-09 onwards |
 | Household amenities, literacy, internet use (NFHS-4, NFHS-5) | MoHFW/IIPS via MoSPI | Public REST API | GODL-India | Static (survey rounds) | India and states/UTs |
-| Multidimensional poverty (National MPI 2023) | [NITI Aayog](https://www.niti.gov.in/) | PDF tables (read by position, arithmetically checked) | GoI publication, attribution | Static (2015-16, 2019-21) | India, 36 states/UTs, **699 districts** |
+| Multidimensional poverty (National MPI 2023) | [NITI Aayog](https://www.niti.gov.in/) | PDF tables (read by position, arithmetically checked) | © NITI Aayog 2023, **no open licence**: NITI's [copyright policy](https://www.niti.gov.in/website-policy) allows reproduction with permission and attribution | Static (2015-16, 2019-21) | India, 36 states/UTs, **699 districts** |
 | OGD catalogue (optional) | data.gov.in (NIC/MeitY) | API, **free key required** | GODL-India | Weekly when enabled | Catalogue metadata only |
 
 **Validation example:** INDIQ's all-India 2024 monsoon total is 942 mm, against IMD's published 934.8 mm. The 0.8% gap comes from unweighted cell means. Methods, validation results, the evaluated-but-not-integrated sources and the boundary disclaimer are in **[docs/data.md](docs/data.md)**; economic sources, the indicator availability matrix and mapping rules are in **[docs/economy.md](docs/economy.md)**. Boundaries are for visualisation and statistics only; consult the Survey of India for official boundaries.
@@ -401,6 +401,8 @@ The ground rules: no invented data, provenance for every dataset, and say so whe
 
 Code: **[MIT](LICENSE)** © 2026 INDIQ contributors.
 Data is **not** covered by the MIT licence. Each dataset keeps its publisher's licence and attribution requirements, which are shown on its Dataset Passport and in [Data sources](#data-sources). Please credit the original publishers when you reuse data.
+
+**Dataset licence metadata.** Each adapter declares, for every dataset, `license_name` (the licence, or the publisher's own terms when there is no licence, in the publisher's words; never an open licence the source does not state) and `license_url` (the licence or terms page). They are shown on the Dataset Passport and emitted as the `license` of the `Dataset` JSON-LD (a `CreativeWork` with that name and URL). A test checks that every dataset declares both. After changing them, run `python -m app.cli sync-catalogue <adapter-id>` to update the database without re-ingesting the source.
 
 ## Version and changelog
 

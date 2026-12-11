@@ -337,7 +337,7 @@ class NitiMpiAdapter(EconomyAdapter):
         "homepage_url": "https://www.niti.gov.in/",
         "access_method": "download",
         "requires_credentials": False,
-        "terms_notes": "Government of India publication; reuse with attribution.",
+        "terms_notes": "Copyright NITI Aayog; no open licence. Its copyright policy allows reproduction free of charge with permission, reproduced accurately and with the source acknowledged.",
     }
     bounds = {"mpi_headcount": (0, 100), "mpi_intensity": (33, 100), "mpi_index": (0, 1)}
     datasets = [{
@@ -347,7 +347,10 @@ class NitiMpiAdapter(EconomyAdapter):
                         "for 36 states/UTs and 707 districts from NFHS-4 (2015-16) and NFHS-5 (2019-21). This is the only official district-level poverty "
                         "measure covering all of India."),
         "category": "economy", "tags": ["poverty", "mpi", "district", "living standards", "niti aayog"], "provider": "NITI Aayog", "source_url": MPI_SOURCE,
-        "license_name": "Government of India publication (attribution required)", "license_url": None,
+        # Verified against the report and NITI Aayog's website policy (2026-12-11): the report says only "Copyright @ NITI Aayog, 2023"
+        # and states no open licence; NITI's copyright policy allows reproduction free of charge with NITI's permission and attribution.
+        "license_name": "© NITI Aayog 2023. No open licence: reproduction needs NITI Aayog's permission and attribution",
+        "license_url": "https://www.niti.gov.in/website-policy",
         "attribution": "Source: NITI Aayog, National Multidimensional Poverty Index: A Progress Review 2023.",
         "citation": "NITI Aayog (2023). National Multidimensional Poverty Index: A Progress Review 2023. New Delhi.", "update_frequency": "static",
         "expected_update_days": None, "geographic_levels": ["country", "state", "district"], "source_format": "PDF", "export_formats": ["csv", "json"],

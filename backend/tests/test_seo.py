@@ -174,3 +174,41 @@ def test_sitemap_is_not_marked_noindex_but_api_responses_still_are(client):
     assert client.head("/api/v1/seo/sitemap.xml").headers["x-robots-tag"] == "all"
     for path in ("/api/v1/articles", "/api/v1/seo/meta?path=/", "/api/v1/admin/articles", "/api/v1/ai/status", "/api/v1/health"):
         assert client.get(path).headers["x-robots-tag"] == "noindex", path
+
+
+def _dataset_jsonld(client, dataset_id: str) -> tuple[dict, str]:
+    html = client.get(f"{S}/render/datasets/{dataset_id}").text
+    graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1))["@graph"]
+    return next(n for n in graph if n["@type"] == "Dataset"), html
+
+
+def test_dataset_license_states_verified_terms(client, shell):
+    # NITI Aayog's MPI report states only "Copyright @ NITI Aayog, 2023": the licence must say so, not imply an open licence.
+    d, html = _dataset_jsonld(client, "niti-mpi-2023")
+    lic = d["license"]
+    assert lic["@type"] == "CreativeWork" and lic["url"] == "https://www.niti.gov.in/website-policy"
+    assert "No open licence" in lic["name"] and "NITI Aayog" in lic["name"]
+    assert not re.search(r"(?i)creative commons|\bCC[ -]BY|public domain|GODL|Open Data Licen", lic["name"])
+    assert '<dt>Licence</dt><dd><a href="https://www.niti.gov.in/website-policy" rel="nofollow">' in html
+    # An open licence keeps its name and URL.
+    d, _ = _dataset_jsonld(client, "mospi-state-accounts")
+    assert d["license"] == {"@type": "CreativeWork", "name": "Government Open Data License – India",
+                            "url": "https://data.gov.in/government-open-data-license-india"}
+
+
+def test_license_node_without_url_uses_the_stated_terms():
+    from app.models import Dataset
+
+    assert seo.license_node(Dataset(license_name="Attribution required", license_url=None)) == {"@type": "CreativeWork", "name": "Attribution required"}
+    assert seo.license_node(Dataset(license_name="", license_url=None)) is None
+
+
+def test_every_catalogued_dataset_declares_its_licence():
+    """Convention: each adapter's dataset states its licence (or the publisher's terms, verified) by name and links to them."""
+    from ingestion.registry import all_adapters
+
+    for adapter in all_adapters():
+        for spec in adapter.datasets:
+            assert len(spec["license_name"]) >= 2, spec["id"]
+            assert len(spec["license_name"]) <= 160, spec["id"]  # column width
+            assert (spec.get("license_url") or "").startswith("https://"), spec["id"]
