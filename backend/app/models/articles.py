@@ -10,7 +10,7 @@ so published figures do not change silently when a dataset is revised; an editor
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -19,6 +19,11 @@ from app.models.base import Base, TimestampMixin
 
 class Article(TimestampMixin, Base):
     __tablename__ = "articles"
+    __table_args__ = (  # migration 0005
+        Index("ix_articles_status_published", "status", "published_at"),
+        Index("ix_articles_category", "category"),
+        Index("ix_articles_old_slugs", "old_slugs", postgresql_using="gin"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)

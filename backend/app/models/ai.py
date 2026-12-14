@@ -7,7 +7,7 @@ No API keys, credentials or raw client ids are stored.
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -16,6 +16,7 @@ from app.models.base import Base, TimestampMixin, utcnow
 
 class AIConversation(TimestampMixin, Base):
     __tablename__ = "ai_conversations"
+    __table_args__ = (Index("ix_ai_conversations_owner_updated", "owner_key", "updated_at"),)  # migration 0004
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     owner_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
@@ -70,6 +71,7 @@ class AIMessageSource(Base):
 
 class Report(TimestampMixin, Base):
     __tablename__ = "reports"
+    __table_args__ = (Index("ix_reports_owner_created", "owner_key", "created_at"),)  # migration 0004
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     owner_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
