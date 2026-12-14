@@ -42,6 +42,7 @@ class DatasetRecord(Base):
         Index("ix_dataset_records_indicator_region_period", "indicator_id", "region_id", "period_start"),
         Index("ix_dataset_records_indicator_station_period", "indicator_id", "station_id", "period_start"),
         Index("ix_dataset_records_dataset_period", "dataset_id", "period_start"),
+        Index("ix_dataset_records_indicator_period", "indicator_id", "period_start"),  # migration 0002
     )
 
 
