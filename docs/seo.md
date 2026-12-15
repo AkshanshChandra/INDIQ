@@ -61,6 +61,8 @@ Analytics is **off** unless you configure it. To enable it:
 1. Create a GA4 property and a web data stream for `https://indiq.co.in`, and copy the measurement ID (`G-…`).
 2. Set `GA4_MEASUREMENT_ID=G-…` in `deploy/.env` and run `./deploy/deploy.sh`. No rebuild of the frontend is needed: the ID is injected into each page at request time.
 
+**Microsoft Clarity (heatmaps and session recordings, optional).** Set `CLARITY_PROJECT_ID` (the id in `clarity.ms/tag/<id>`) in `deploy/.env` and run `./deploy/deploy.sh`. The standard Clarity snippet is then added to every page at request time, except `/admin` and `/settings`, so admin keys and preferences are never recorded. The site's Content-Security-Policy allows `*.clarity.ms` and `c.bing.com` for this. Clarity masks typed input by default; keep that setting.
+
 Configuration: Google signals and ad personalisation are off, and ad storage is denied by default. Events:
 
 | Event | When | Parameters |

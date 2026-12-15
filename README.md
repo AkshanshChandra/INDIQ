@@ -90,7 +90,7 @@ Details, security model and configuration: [docs/ai.md](docs/ai.md).
 | ✅ | **Insights engine** | Rule-based monsoon anomalies, rainfall trends (Theil–Sen + Mann–Kendall), contrasts, AQI hotspots and census rankings. Each comes with evidence and its method, and stays silent below minimum data requirements. |
 | ✅ | **Exports** | CSV/JSON export of any dataset (filtered by indicator, region and dates), chart CSV and SVG downloads. |
 | ✅ | **Command palette** | ⌘K search across regions, datasets, indicators and insights. |
-| ✅ | **Search engine optimisation** | Server-rendered title, description, canonical, Open Graph and JSON-LD for every page, crawlable state and district URLs (`/states/maharashtra/pune`), a database-generated sitemap and optional GA4 / Search Console. See [docs/seo.md](docs/seo.md). |
+| ✅ | **Search engine optimisation** | Server-rendered title, description, canonical, Open Graph and JSON-LD for every page, crawlable state and district URLs (`/states/maharashtra/pune`), a database-generated sitemap and optional GA4, Microsoft Clarity and Search Console. See [docs/seo.md](docs/seo.md). |
 | 🟡 | **CSV upload** | Admin-only `POST /ingestion/uploads` with provenance metadata and validation. There is no upload screen in the web app yet. |
 | 🟡 | **data.gov.in connector** | Catalogues selected OGD resources when `DATA_GOV_IN_API_KEY` is set. Records stay at data.gov.in and are not stored or mapped. |
 | 🟡 | **Air-quality history** | CPCB's feed exposes only the latest hour, so history accumulates from the moment INDIQ starts polling hourly. A fresh install starts with one snapshot. |

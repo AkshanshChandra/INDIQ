@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     seo_shell_url: str = "http://web/index.html"
     # Optional: Google Analytics 4 measurement id (G-XXXXXXX) and search-console verification tokens. Unset = disabled.
     ga4_measurement_id: str | None = None
+    # Optional: Microsoft Clarity project id (heatmaps and session recordings). Unset = disabled. Never loaded on /admin or /settings.
+    clarity_project_id: str | None = None
     google_site_verification: str | None = None
     bing_site_verification: str | None = None
 

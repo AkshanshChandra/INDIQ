@@ -19,6 +19,7 @@ x-backend-env: &backend-env
   SITE_URL: ${SITE_URL:-https://indiq.co.in}
   SEO_SHELL_URL: http://web/index.html
   GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
+  CLARITY_PROJECT_ID: ${CLARITY_PROJECT_ID:-}
   GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
   BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
   # INDIQ Intelligence and Report Studio (optional; see docs/ai.md). Without a key the analyst is off and reports are data-only.

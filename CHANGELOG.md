@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-15
+### Added
+- Optional Microsoft Clarity (`CLARITY_PROJECT_ID`): the standard Clarity snippet is added to every page at request time, except admin and settings pages. The Content-Security-Policy allows Clarity's hosts (`*.clarity.ms`, `c.bing.com`).
+
 ## [0.5.3] - 2026-12-11
 ### Fixed
 - **Dataset licence for the NITI Aayog National MPI 2023 (`/datasets/niti-mpi-2023`).** The page had no `license` in its `Dataset` JSON-LD (Search Console: "Missing field 'license'"), and its licence was described as "Government of India publication (attribution required)". The report states only "Copyright @ NITI Aayog, 2023" and no open licence; NITI Aayog's copyright policy allows reproduction free of charge with permission and attribution. The dataset now says exactly that and links to the policy.

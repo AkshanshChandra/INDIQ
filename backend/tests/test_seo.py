@@ -119,6 +119,25 @@ def test_ga4_and_verification_only_when_configured(client, shell, monkeypatch):
     get_cache().invalidate_prefix("cp:seo:")
 
 
+def test_clarity_only_when_configured_and_never_on_admin(client, shell, monkeypatch):
+    from app.core.cache import get_cache
+    from app.core.config import get_settings
+
+    assert "clarity.ms" not in client.get(f"{S}/render/").text
+    s = get_settings()
+    monkeypatch.setattr(s, "clarity_project_id", "abc123xyz9")
+    get_cache().invalidate_prefix("cp:seo:")
+    html = client.get(f"{S}/render/").text
+    assert 'https://www.clarity.ms/tag/"+i' in html and '"clarity","script","abc123xyz9")' in html
+    assert "abc123xyz9" in client.get(f"{S}/render/states").text
+    for private in ("/admin", "/admin/articles", "/settings"):
+        assert "clarity.ms" not in client.get(f"{S}/render{private}").text, private
+    monkeypatch.setattr(s, "clarity_project_id", 'x");alert(1)//')
+    get_cache().invalidate_prefix("cp:seo:")
+    assert "clarity.ms" not in client.get(f"{S}/render/").text  # malformed ids are ignored, never echoed
+    get_cache().invalidate_prefix("cp:seo:")
+
+
 def test_sitemap(client):
     r = client.get(f"{S}/sitemap.xml")
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/xml")

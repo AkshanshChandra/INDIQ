@@ -682,6 +682,12 @@ def head_html(page: Page) -> str:
                  "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());"
                  "gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});"
                  f"gtag('config','{gid}',{{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false}});</script>"]
+    private = page.path == "/settings" or page.path.startswith(("/admin", "/settings/"))
+    if s.clarity_project_id and re.fullmatch(r"[a-z0-9]{6,16}", s.clarity_project_id) and not private:
+        # Microsoft Clarity's standard snippet. Not on admin or settings pages, so admin keys and preferences are never recorded.
+        tags.append('<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};'
+                    't=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];'
+                    f'y.parentNode.insertBefore(t,y)}})(window,document,"clarity","script","{s.clarity_project_id}");</script>')
     return "\n    ".join(t for t in tags if t)
 
 
