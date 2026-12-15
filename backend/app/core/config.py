@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     clarity_project_id: str | None = None
     google_site_verification: str | None = None
     bing_site_verification: str | None = None
+    # Optional: OpenAI (ChatGPT) business profile verification token, emitted as <meta name="business-profile-verification">.
+    business_profile_verification: str | None = None
 
     # Optional credentials for sources that need registration.
     data_gov_in_api_key: str | None = None

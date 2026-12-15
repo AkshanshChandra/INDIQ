@@ -109,10 +109,12 @@ def test_ga4_and_verification_only_when_configured(client, shell, monkeypatch):
     s = get_settings()
     monkeypatch.setattr(s, "ga4_measurement_id", "G-TEST12345")
     monkeypatch.setattr(s, "google_site_verification", "abc123")
+    monkeypatch.setattr(s, "business_profile_verification", "bpv-Token_1")
     get_cache().invalidate_prefix("cp:seo:")
     html = client.get(f"{S}/render/").text
     assert "gtag/js?id=G-TEST12345" in html and '"ga4":"G-TEST12345"' in html and "send_page_view:false" in html
     assert '<meta name="google-site-verification" content="abc123" />' in html
+    assert '<meta name="business-profile-verification" content="bpv-Token_1" />' in html
     monkeypatch.setattr(s, "ga4_measurement_id", "G-BAD'><script>")
     get_cache().invalidate_prefix("cp:seo:")
     assert "googletagmanager" not in client.get(f"{S}/render/").text  # malformed ids are ignored, never echoed

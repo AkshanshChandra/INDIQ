@@ -673,6 +673,8 @@ def head_html(page: Page) -> str:
         f'<meta name="twitter:image" content="{esc(m["image"])}" />',
         f'<meta name="google-site-verification" content="{esc(s.google_site_verification)}" />' if s.google_site_verification else "",
         f'<meta name="msvalidate.01" content="{esc(s.bing_site_verification)}" />' if s.bing_site_verification else "",
+        (f'<meta name="business-profile-verification" content="{esc(s.business_profile_verification)}" />'
+         if s.business_profile_verification else ""),
         '<script type="application/ld+json">' + json.dumps(graph, ensure_ascii=False).replace("</", "<\\/") + "</script>",
     ]
     if s.ga4_measurement_id and re.fullmatch(r"G-[A-Z0-9]{4,16}", s.ga4_measurement_id):

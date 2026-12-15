@@ -54,6 +54,8 @@ District slugs are the district part of the region id (`in-mh-pune` → `pune`),
 
 Bing Webmaster Tools can import the Search Console property, or use `BING_SITE_VERIFICATION`.
 
+ChatGPT business profile verification: put the token (the `content` value of the `business-profile-verification` meta tag) in `BUSINESS_PROFILE_VERIFICATION` in `deploy/.env`, then redeploy. The tag is added to every page, including the homepage.
+
 ## Google Analytics 4 (optional)
 
 Analytics is **off** unless you configure it. To enable it:

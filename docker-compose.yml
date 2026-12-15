@@ -22,6 +22,7 @@ x-backend-env: &backend-env
   CLARITY_PROJECT_ID: ${CLARITY_PROJECT_ID:-}
   GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
   BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
+  BUSINESS_PROFILE_VERIFICATION: ${BUSINESS_PROFILE_VERIFICATION:-}
   # INDIQ Intelligence and Report Studio (optional; see docs/ai.md). Without a key the analyst is off and reports are data-only.
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-15
+### Added
+- Optional ChatGPT business profile verification (`BUSINESS_PROFILE_VERIFICATION`): adds `<meta name="business-profile-verification">` to every page's head, alongside the Google and Bing verification tags.
+
 ## [0.5.4] - 2026-12-15
 ### Added
 - Optional Microsoft Clarity (`CLARITY_PROJECT_ID`): the standard Clarity snippet is added to every page at request time, except admin and settings pages. The Content-Security-Policy allows Clarity's hosts (`*.clarity.ms`, `c.bing.com`).
